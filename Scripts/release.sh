@@ -44,13 +44,23 @@ xcodebuild \
     -derivedDataPath "$DERIVED_DATA" \
     -destination 'generic/platform=macOS' \
     build \
-    CODE_SIGNING_ALLOWED=NO
+    ARCHS=arm64 CODE_SIGNING_ALLOWED=NO
 
 mkdir -p dist
 rm -rf "$APP"
 ditto "$DERIVED_DATA/Build/Products/Release/ComfySocks.app" "$APP"
 
 SPARKLE_BIN=$(find "$DERIVED_DATA/SourcePackages/artifacts" -type d -name bin -path "*parkle*" 2>/dev/null | head -1)
+
+# SwiftPM can copy a universal Sparkle framework even for a single-architecture build.
+# Thin every embedded Mach-O before signing, including both XPC services.
+while IFS= read -r -d '' binary; do
+    [[ "$(/usr/bin/file -b "$binary")" == *Mach-O* ]] || continue
+    if [[ "$(xcrun lipo -archs "$binary")" != arm64 ]]; then
+        xcrun lipo "$binary" -thin arm64 -output "$binary"
+    fi
+    [[ "$(xcrun lipo -archs "$binary")" == arm64 ]] || exit 1
+done < <(find "$APP" -type f -print0)
 
 echo "==> Verifying bundle"
 PLIST="$APP/Contents/Info.plist"
@@ -85,6 +95,25 @@ if [[ -n "$SPARKLE_BIN" && -x "$SPARKLE_BIN/generate_appcast" ]]; then
         --download-url-prefix "https://github.com/${REPO}/releases/download/${TAG}/" \
         --maximum-versions 100 --embed-release-notes \
         -o docs/appcast.xml "$WORK"
+    # Keep Intel Macs on the last universal update.
+    python3 - "$VERSION" <<'PYTHON'
+import sys
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+path = Path("docs/appcast.xml")
+item = ET.parse(path).find("channel/item")
+ns = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+if item.findtext(ns + "version") != sys.argv[1]:
+    raise SystemExit("Failed to generate the new release entry")
+if item.find(ns + "hardwareRequirements") is None:
+    marker = "<sparkle:minimumSystemVersion>"
+    path.write_text(path.read_text().replace(marker, "<sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>\n            " + marker, 1))
+PYTHON
+    zsh Scripts/check.sh
+else
+    echo "Sparkle generate_appcast is required" >&2
+    exit 1
 fi
 
 echo "==> Build & release packaging complete: $ZIP"
