@@ -25,6 +25,11 @@ final class ComfySocksUITests: XCTestCase {
     func testSSHModeHidesPasswordAndQR() {
         app.activate()
         let window = app.windows.firstMatch
+        // macOS can restore a menu-bar-only session with no main window.
+        if !window.waitForExistence(timeout: 2) {
+            app.typeKey("n", modifierFlags: .command)
+            XCTAssertTrue(window.waitForExistence(timeout: 5))
+        }
         let ssh = window.descendants(matching: .any)["SSH Tunnel"].firstMatch
         XCTAssertTrue(ssh.waitForExistence(timeout: 5))
         ssh.click()
