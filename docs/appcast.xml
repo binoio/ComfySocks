@@ -1,10 +1,21 @@
 <?xml version="1.0" encoding="utf-8" standalone="yes"?>
 <rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/" version="2.0">
     <channel>
-        <title>Sockystick Changelog</title>
-        <link>https://bino.io/sockystick/appcast.xml</link>
-        <description>Most recent updates for Sockystick.</description>
+        <title>ComfySocks Changelog</title>
+        <link>https://bino.io/ComfySocks/appcast.xml</link>
+        <description>Most recent updates for ComfySocks.</description>
         <language>en</language>
+        <item>
+            <title>1.1.0</title>
+            <pubDate>Mon, 28 Dec 2026 10:41:26 -0500</pubDate>
+            <sparkle:version>1.1.0</sparkle:version>
+            <sparkle:shortVersionString>1.1.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>ComfySocks 1.1.0</h2>
+<p>Sockystick is now <strong>ComfySocks</strong>. Your saved proxy settings, Keychain credentials and automatic updates carry over.</p>
+]]></description>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.1.0/ComfySocks-1.1.0.zip" length="3975365" type="application/octet-stream" sparkle:edSignature="6RhdZbqxa3/0+coWil+/q0rCC4bjkysnKLlR582BxK5vn/7Sz96aWurXy9gSkbk24UYk1jW1CJ7PSJ7u4yDJDA=="/>
+        </item>
         <item>
             <title>1.0.10</title>
             <pubDate>Wed, 23 Dec 2026 11:03:24 -0500</pubDate>
@@ -18,7 +29,7 @@
   <li>The main window is simpler, with diagnostic logs accessible from the menu bar and Window menu.</li>
 </ul>
 ]]></description>
-            <enclosure url="https://github.com/binoio/sockystick/releases/download/v1.0.10/Sockystick-1.0.10.zip" length="3976704" type="application/octet-stream" sparkle:edSignature="mAnkfQ/dsz0EwsInKRv+jk0v29TRtQeb/Jm9UbqrtOeXP0mGN4jiqNj9CxBUHf+dfM8EaLC7KxqhI5aCQvnBAw=="/>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.0.10/Sockystick-1.0.10.zip" length="3976704" type="application/octet-stream" sparkle:edSignature="mAnkfQ/dsz0EwsInKRv+jk0v29TRtQeb/Jm9UbqrtOeXP0mGN4jiqNj9CxBUHf+dfM8EaLC7KxqhI5aCQvnBAw=="/>
         </item>
         <item>
             <title>1.0.9</title>
@@ -33,7 +44,7 @@
   <li><strong>Upstream Connect Timeout</strong>: The local bridge now gives up on the remote SOCKS5 server after 10 seconds and returns an error to the browser. Previously, a server that silently dropped the connection (for example a hostname that resolves to a CDN edge that doesn&rsquo;t serve the proxy port) left pages loading until the browser timed out.</li>
 </ul>
 ]]></description>
-            <enclosure url="https://github.com/binoio/sockystick/releases/download/v1.0.9/Sockystick-1.0.9.zip" length="3943734" type="application/octet-stream" sparkle:edSignature="JIlSdtASzx/zMRJ9Zf2eRijzJUZqvirBfcn1+uGoWWwaOwl2284BK/Ezi6ErhpVGlPifJjhr5aVpwN7CrgmLBA=="/>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.0.9/Sockystick-1.0.9.zip" length="3943734" type="application/octet-stream" sparkle:edSignature="JIlSdtASzx/zMRJ9Zf2eRijzJUZqvirBfcn1+uGoWWwaOwl2284BK/Ezi6ErhpVGlPifJjhr5aVpwN7CrgmLBA=="/>
         </item>
         <item>
             <title>1.0.8</title>
@@ -49,7 +60,7 @@
   <li><strong>Credential Notice</strong>: When authentication is on, the sheet notes that the QR code contains your proxy password.</li>
 </ul>
 ]]></description>
-            <enclosure url="https://github.com/binoio/sockystick/releases/download/v1.0.8/Sockystick-1.0.8.zip" length="3936657" type="application/octet-stream" sparkle:edSignature="5v+QF0MyaSqajAYG3yDgIRHm2qwc3JCwh7fTuGGwJNyaSACGmWN0kgUNtHUH7Byog/E/TVMF2kGdCqqeMKEnBg=="/>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.0.8/Sockystick-1.0.8.zip" length="3936657" type="application/octet-stream" sparkle:edSignature="5v+QF0MyaSqajAYG3yDgIRHm2qwc3JCwh7fTuGGwJNyaSACGmWN0kgUNtHUH7Byog/E/TVMF2kGdCqqeMKEnBg=="/>
         </item>
     </channel>
 </rss>
