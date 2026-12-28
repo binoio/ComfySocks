@@ -14,6 +14,36 @@ public final class ProxyStateViewModel: ObservableObject {
     @Published public var activeInterface: NetworkInterface?
     @Published public var availableInterfaces: [NetworkInterface] = []
     
+    static var isTestHost: Bool {
+        #if DEBUG
+        return NSClassFromString("XCTestCase") != nil || ProcessInfo.processInfo.arguments.contains("-isolatedUITest")
+        #else
+        return NSClassFromString("XCTestCase") != nil
+        #endif
+    }
+
+    static let sshKey = "sockystick.sshProfile"
+    @Published var ssh = SSHProfile() {
+        didSet {
+            guard !Self.isTestHost || !(proxyManager is NetworkProxyManager) else { return }
+            UserDefaults.standard.set(try? JSONEncoder().encode(ssh), forKey: Self.sshKey)
+            sshMessage = nil
+        }
+    }
+    var tunnel: SSHForwarding = SSHTunnel()
+    @Published private var sshTask: Task<Void, Never>?
+    private var sshInterface: String?
+    private var sshPort: Int?
+    private var retryAfter = Date.distantPast
+    @Published private(set) var sshMessage: String?
+    var sshBusy: Bool { sshTask != nil }
+    var sshLocked: Bool { sshBusy || sshInterface != nil }
+    var toggleTitle: String {
+        if sshBusy { return "Cancel SSH Connection" }
+        if ssh.enabled { return isProxyEnabled || sshLocked ? "Turn Off Proxy" : "Connect SSH Tunnel" }
+        return isProxyEnabled ? "Turn Off SOCKS5 Proxy" : "Turn On SOCKS5 Proxy"
+    }
+
     @Published public var proxyHost: String
     @Published public var proxyPortString: String
     @Published public var useAuthentication: Bool
@@ -69,7 +99,7 @@ public final class ProxyStateViewModel: ObservableObject {
 
     /// Restarts the bridge with the current LAN DNS settings when the proxy is on.
     public func applyLANDNSSettings() {
-        guard isProxyEnabled else { return }
+        guard isProxyEnabled, !ssh.enabled || sshLocked else { return }
         setProxyState(true)
     }
 
@@ -113,6 +143,7 @@ public final class ProxyStateViewModel: ObservableObject {
     @Published private(set) var connectionStatus: ConnectionStatus = .disabled
 
     var displayedStatusMessage: String {
+        if let sshMessage { return sshMessage }
         if case .failed(let message) = connectionStatus { return message }
         if connectionStatus == .checking { return connectionStatus.label }
         return statusMessage
@@ -124,7 +155,8 @@ public final class ProxyStateViewModel: ObservableObject {
 
     /// The proxy configuration currently entered in the UI.
     public var currentConfig: ProxyConfig {
-        ProxyConfig(
+        if ssh.enabled { return ProxyConfig(host: "", port: 0) }
+        return ProxyConfig(
             host: proxyHost.trimmingCharacters(in: .whitespaces),
             port: parsedPort,
             isEnabled: isProxyEnabled,
@@ -150,7 +182,7 @@ public final class ProxyStateViewModel: ObservableObject {
         self.keychainAccount = keychainAccount
 
         // The unit test host must leave the user's real proxy and credentials alone.
-        let isUnitTestHost = NSClassFromString("XCTestCase") != nil && proxyManager is NetworkProxyManager
+        let isUnitTestHost = Self.isTestHost && proxyManager is NetworkProxyManager
         
         let savedHost = UserDefaults.standard.string(forKey: "sockystick.proxyHost") ?? "127.0.0.1"
         let savedPort = UserDefaults.standard.string(forKey: "sockystick.proxyPort") ?? "1080"
@@ -178,6 +210,9 @@ public final class ProxyStateViewModel: ObservableObject {
         self.launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
         guard !isUnitTestHost else { return }
+        if let data = UserDefaults.standard.data(forKey: Self.sshKey) {
+            ssh = (try? JSONDecoder().decode(SSHProfile.self, from: data)) ?? SSHProfile(enabled: true)
+        }
         setupPersistenceSubscribers()
         
         refreshStatus()
@@ -294,10 +329,19 @@ public final class ProxyStateViewModel: ObservableObject {
             let currentProxy = proxyManager.getSOCKSProxy(for: currentIface.name)
             let prevEnabled = self.isProxyEnabled
             self.isProxyEnabled = currentProxy.isEnabled
+            if ssh.enabled, let owner = sshInterface, !sshBusy {
+                if owner != currentIface.name || !currentProxy.isEnabled {
+                    stopSSH()
+                } else if !tunnel.running, Date() >= retryAfter {
+                    connectSSH(on: owner, reset: false)
+                }
+            }
             checkConnection(currentProxy, force: !silent)
 
-            if currentProxy.isEnabled {
-                let authStr = useAuthentication ? " (Auth: \(proxyUsername))" : ""
+            if currentProxy.isEnabled, ssh.enabled, sshInterface != nil, tunnel.running {
+                statusMessage = "SSH tunnel connected on \(currentIface.name)"
+            } else if currentProxy.isEnabled {
+                let authStr = !ssh.enabled && useAuthentication ? " (Auth: \(proxyUsername))" : ""
                 statusMessage = "SOCKS5 Proxy ENABLED on \(currentIface.name)\(authStr)"
             } else {
                 statusMessage = "SOCKS5 Proxy Disabled on \(currentIface.name)"
@@ -333,7 +377,15 @@ public final class ProxyStateViewModel: ObservableObject {
         }
 
         var config = systemConfig
-        if systemConfig.host == "127.0.0.1", systemConfig.port == 10800,
+        if ssh.enabled, sshInterface != nil, !tunnel.running {
+            probeID = nil
+            probeConfig = nil
+            connectionStatus = .failed("SSH tunnel disconnected")
+            return
+        }
+        if ssh.enabled, let sshPort {
+            config = ProxyConfig(port: sshPort, isEnabled: true)
+        } else if !ssh.enabled, systemConfig.host == "127.0.0.1", systemConfig.port == 10800,
            useAuthentication || lanDNSEnabled {
             config = currentConfig
             config.username = config.username.trimmingCharacters(in: .whitespaces)
@@ -365,7 +417,66 @@ public final class ProxyStateViewModel: ObservableObject {
         }
     }
 
+    private func stopSSH() {
+        sshTask?.cancel()
+        sshTask = nil
+        tunnel.stop()
+        sshPort = nil
+        sshInterface = nil
+        sshMessage = nil
+        retryAfter = .distantPast
+    }
+
+    private func connectSSH(on name: String, reset: Bool) {
+        guard !sshBusy else { return }
+        let reconnecting = sshInterface != nil
+        sshMessage = reconnecting ? "Reconnecting SSH…" : "Connecting SSH…"
+        sshTask = Task { [weak self] in
+            guard let self, !Task.isCancelled else { return }
+            defer { if !Task.isCancelled { self.sshTask = nil } }
+            do {
+                let port: Int
+                if let existing = self.sshPort, self.tunnel.running {
+                    port = existing
+                } else {
+                    port = try await self.tunnel.start(self.ssh)
+                }
+                try Task.checkCancellation()
+                guard self.activeInterface?.name == name else {
+                    throw SSHFailure("Network interface changed.")
+                }
+                guard self.proxyManager.setSOCKSProxy(for: name, host: "127.0.0.1", port: port,
+                    useAuthentication: false, username: "", password: "") else {
+                    throw SSHFailure("Could not configure the system proxy.")
+                }
+                guard self.proxyManager.setSOCKSProxyState(for: name, enabled: true) else {
+                    // Setting the endpoint may already have enabled it. Do not leave a dead proxy.
+                    if !reconnecting {
+                        _ = self.proxyManager.setSOCKSProxyState(for: name, enabled: false)
+                        self.refreshStatus()
+                    }
+                    throw SSHFailure("Could not configure the system proxy.")
+                }
+                self.sshInterface = name
+                self.sshPort = port
+                self.sshMessage = nil
+                self.refreshStatus()
+                if reset { self.resetSafariNetworkingIfEnabled() }
+            } catch {
+                guard !Task.isCancelled else { return }
+                self.tunnel.stop()
+                self.retryAfter = Date().addingTimeInterval(15)
+                let reason = (error as? SSHFailure)?.message ?? "Could not start SSH."
+                self.sshMessage = reconnecting ? "SSH disconnected. Retrying in 15 seconds." : reason
+            }
+        }
+    }
+
     public func toggleProxy() {
+        if ssh.enabled {
+            setProxyState(!isProxyEnabled && !sshLocked)
+            return
+        }
         guard let currentIface = activeInterface else {
             statusMessage = "Error: No interface selected"
             LogStore.log(level: .error, category: "Toggle", message: "Cannot toggle proxy: No interface selected")
@@ -431,6 +542,22 @@ public final class ProxyStateViewModel: ObservableObject {
     }
 
     public func setProxyState(_ enable: Bool, forceSafariReset: Bool = false) {
+        if ssh.enabled {
+            if enable, let name = activeInterface?.name {
+                connectSSH(on: name, reset: forceSafariReset || !isProxyEnabled)
+            } else if !enable {
+                if let name = sshInterface ?? activeInterface?.name, isProxyEnabled || sshInterface != nil {
+                    guard proxyManager.setSOCKSProxyState(for: name, enabled: false) else {
+                        sshMessage = "Could not disable the system proxy."
+                        return
+                    }
+                    resetSafariNetworkingIfEnabled()
+                }
+                stopSSH()
+                refreshStatus()
+            }
+            return
+        }
         guard let currentIface = activeInterface else {
             LogStore.log(level: .error, category: "State", message: "Cannot set proxy state: No interface selected")
             return
@@ -469,10 +596,12 @@ public final class ProxyStateViewModel: ObservableObject {
     }
 
     public func disableProxyOnQuit() {
+        guard !Self.isTestHost || !(proxyManager is NetworkProxyManager) else { return }
         LogStore.log(level: .info, category: "Lifecycle", message: "Application quit triggered: Disabling SOCKS5 proxy")
         let wasEnabled = isProxyEnabled
         let priority = activeInterface?.name
         proxyManager.disableAllSOCKSProxies(priorityInterfaceName: priority)
+        stopSSH()
         SOCKS5BridgeServer.shared.stop()
         self.isProxyEnabled = false
         checkConnection(ProxyConfig())
@@ -488,6 +617,7 @@ public final class ProxyStateViewModel: ObservableObject {
     }
 
     public func selectInterface(_ interface: NetworkInterface) {
+        guard !sshLocked else { return }
         let oldName = activeInterface?.name ?? "None"
         self.activeInterface = interface
         LogStore.log(level: .info, category: "Network", message: "Switched interface from '\(oldName)' to '\(interface.name)' (\(interface.device))")
@@ -495,6 +625,7 @@ public final class ProxyStateViewModel: ObservableObject {
     }
 
     public func applyPreset(host: String, port: Int, username: String = "", password: String = "") {
+        guard !ssh.enabled else { return }
         LogStore.log(level: .info, category: "Preset", message: "Applying preset: \(host):\(port) (User: \(username.isEmpty ? "None" : username))")
         self.proxyHost = host
         self.proxyPortString = String(port)
