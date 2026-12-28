@@ -3,6 +3,7 @@
 //  ComfySocksTests
 //
 
+import AppKit
 import XCTest
 @testable import ComfySocks
 
@@ -248,6 +249,20 @@ final class ProxyStateViewModelTests: XCTestCase {
         XCTAssertEqual(mockManager.disableAllCalledCount, 1)
         XCTAssertEqual(mockManager.lastPriorityInterface, "Wi-Fi")
         XCTAssertEqual(viewModel.statusMessage, "SOCKS5 Proxy Disabled")
+    }
+
+    /// The previous status dot left only one sock shaft across the middle of the icon.
+    func testMenuBarIconsShowOneOrTwoSocks() throws {
+        for (icon, expected) in [(MenuBarIcon.disconnected, 1), (MenuBarIcon.connected, 2)] {
+            let bitmap = try XCTUnwrap(NSBitmapImageRep(data: XCTUnwrap(icon.tiffRepresentation)))
+            let row = bitmap.pixelsHigh / 2
+            let ink = (0..<bitmap.pixelsWide).map { x in
+                (bitmap.colorAt(x: x, y: row)?.alphaComponent ?? 0) > 0.5
+            }
+            let shafts = ink.split(separator: false)
+            XCTAssertEqual(shafts.count, expected)
+            XCTAssertTrue(shafts.allSatisfy { $0.count >= bitmap.pixelsWide / 6 })
+        }
     }
 
     func testMenuBarIconsExistAndAreTemplates() {

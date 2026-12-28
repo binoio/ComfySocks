@@ -102,42 +102,54 @@ enum MenuBarIcon {
 
     private static func makeSockImage(isReachable: Bool) -> NSImage {
         let image = NSImage(size: NSSize(width: 18, height: 18), flipped: false) { _ in
-            NSColor.black.setFill()
-
-            // Follow the app icon's angled cuff, rounded heel and left-facing toe.
-            let sock = NSBezierPath()
-            sock.move(to: NSPoint(x: 9, y: 16.5))
-            sock.line(to: NSPoint(x: 14.4, y: 15))
-            sock.line(to: NSPoint(x: 12.7, y: 9.2))
-            sock.curve(to: NSPoint(x: 12.3, y: 6), controlPoint1: NSPoint(x: 12.2, y: 7.7), controlPoint2: NSPoint(x: 13.3, y: 7))
-            sock.curve(to: NSPoint(x: 8.2, y: 3.8), controlPoint1: NSPoint(x: 11.4, y: 5.1), controlPoint2: NSPoint(x: 9.4, y: 4.6))
-            sock.line(to: NSPoint(x: 5, y: 1.8))
-            sock.curve(to: NSPoint(x: 1.6, y: 4.9), controlPoint1: NSPoint(x: 1.9, y: 0.3), controlPoint2: NSPoint(x: 0.1, y: 2.9))
-            sock.curve(to: NSPoint(x: 6.5, y: 9.4), controlPoint1: NSPoint(x: 2.7, y: 6.3), controlPoint2: NSPoint(x: 5.6, y: 7.9))
-            sock.curve(to: NSPoint(x: 9, y: 16.5), controlPoint1: NSPoint(x: 7.5, y: 11), controlPoint2: NSPoint(x: 8.2, y: 14))
-            sock.close()
-            sock.fill()
-
-            // Cut out bands from the cuff and foot to echo the app icon's stripes.
-            NSGraphicsContext.saveGraphicsState()
-            sock.addClip()
-            let context = NSGraphicsContext.current?.cgContext
-            context?.setBlendMode(.clear)
-            let stripes = NSBezierPath()
-            stripes.lineWidth = 1.25
-            stripes.move(to: NSPoint(x: 7.5, y: 13.6))
-            stripes.line(to: NSPoint(x: 14.5, y: 11.7))
-            stripes.move(to: NSPoint(x: 3.4, y: 7.4))
-            stripes.line(to: NSPoint(x: 7.7, y: 2.1))
-            stripes.stroke()
-            NSGraphicsContext.restoreGraphicsState()
-
             if isReachable {
-                NSBezierPath(ovalIn: NSRect(x: 14.2, y: 3.5, width: 3.2, height: 3.2)).fill()
+                // Stagger the pair so both heels and toes stay distinct at menu bar size.
+                for origin in [NSPoint(x: -0.25, y: 1.75), NSPoint(x: 7.5, y: 0)] {
+                    NSGraphicsContext.saveGraphicsState()
+                    let context = NSGraphicsContext.current?.cgContext
+                    context?.translateBy(x: origin.x, y: origin.y)
+                    context?.scaleBy(x: 0.7, y: 0.9)
+                    drawSock()
+                    NSGraphicsContext.restoreGraphicsState()
+                }
+            } else {
+                drawSock()
             }
             return true
         }
         image.isTemplate = true
         return image
+    }
+
+    private static func drawSock() {
+        NSColor.black.setFill()
+
+        // Follow the app icon's angled cuff, rounded heel and left-facing toe.
+        let sock = NSBezierPath()
+        sock.move(to: NSPoint(x: 9, y: 16.5))
+        sock.line(to: NSPoint(x: 14.4, y: 15))
+        sock.line(to: NSPoint(x: 12.7, y: 9.2))
+        sock.curve(to: NSPoint(x: 12.3, y: 6), controlPoint1: NSPoint(x: 12.2, y: 7.7), controlPoint2: NSPoint(x: 13.3, y: 7))
+        sock.curve(to: NSPoint(x: 8.2, y: 3.8), controlPoint1: NSPoint(x: 11.4, y: 5.1), controlPoint2: NSPoint(x: 9.4, y: 4.6))
+        sock.line(to: NSPoint(x: 5, y: 1.8))
+        sock.curve(to: NSPoint(x: 1.6, y: 4.9), controlPoint1: NSPoint(x: 1.9, y: 0.3), controlPoint2: NSPoint(x: 0.1, y: 2.9))
+        sock.curve(to: NSPoint(x: 6.5, y: 9.4), controlPoint1: NSPoint(x: 2.7, y: 6.3), controlPoint2: NSPoint(x: 5.6, y: 7.9))
+        sock.curve(to: NSPoint(x: 9, y: 16.5), controlPoint1: NSPoint(x: 7.5, y: 11), controlPoint2: NSPoint(x: 8.2, y: 14))
+        sock.close()
+        sock.fill()
+
+        // Cut out bands from the cuff and foot to echo the app icon's stripes.
+        NSGraphicsContext.saveGraphicsState()
+        sock.addClip()
+        let context = NSGraphicsContext.current?.cgContext
+        context?.setBlendMode(.clear)
+        let stripes = NSBezierPath()
+        stripes.lineWidth = 1.25
+        stripes.move(to: NSPoint(x: 7.5, y: 13.6))
+        stripes.line(to: NSPoint(x: 14.5, y: 11.7))
+        stripes.move(to: NSPoint(x: 3.4, y: 7.4))
+        stripes.line(to: NSPoint(x: 7.7, y: 2.1))
+        stripes.stroke()
+        NSGraphicsContext.restoreGraphicsState()
     }
 }
