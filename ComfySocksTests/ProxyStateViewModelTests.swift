@@ -133,7 +133,8 @@ final class ProxyStateViewModelTests: XCTestCase {
         viewModel.tunnel = tunnel
         viewModel.proxyUsername = "synthetic"
         viewModel.proxyPassword = "synthetic-secret"
-        viewModel.ssh.enabled = true
+        viewModel.ssh.mode = .config
+        viewModel.ssh.alias = "homelab"
         XCTAssertNil(viewModel.currentConfig.shadowrocketURI())
         viewModel.toggleProxy()
         try await waitForSSH()

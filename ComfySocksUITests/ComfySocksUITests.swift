@@ -36,6 +36,20 @@ final class ComfySocksUITests: XCTestCase {
         XCTAssertTrue(window.buttons["Copy Public Key"].waitForExistence(timeout: 3))
         XCTAssertFalse(window.buttons["showQRCodeButton"].exists)
         XCTAssertEqual(window.secureTextFields.count, 0)
+
+        window.descendants(matching: .any)["SSH Config"].firstMatch.click()
+        let alias = window.textFields["sshConfigAlias"]
+        XCTAssertTrue(alias.waitForExistence(timeout: 3))
+        alias.click()
+        alias.typeText("homelab")
+        XCTAssertEqual(alias.value as? String, "homelab")
+        XCTAssertFalse(window.buttons["Copy Public Key"].exists)
+        XCTAssertFalse(window.buttons["showQRCodeButton"].exists)
+        XCTAssertEqual(window.secureTextFields.count, 0)
+        let image = window.screenshot()
+        let attachment = XCTAttachment(screenshot: image)
+        attachment.lifetime = .keepAlways
+        add(attachment)
     }
 
     func testAppLaunchAndWindowElements() throws {
