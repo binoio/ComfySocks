@@ -57,7 +57,7 @@
             text-decoration: none;
             color: inherit;
             font-weight: 700;
-            font-size: 1.3rem;
+            font-size: clamp(1rem, 5vw, 1.3rem);
         }
 
         .logo img {
@@ -82,7 +82,7 @@
         }
 
         h1 {
-            font-size: 3.5rem;
+            font-size: clamp(2rem, 13vw, 3.5rem);
             font-weight: 700;
             margin: 0 0 16px;
             letter-spacing: -0.015em;
@@ -268,7 +268,7 @@
         <section class="screenshots">
             <h2 style="text-align: center; margin-bottom: 40px;">Screenshots</h2>
             <div class="screenshot-item">
-                <a href="#img1"><img src="images/main-window.png" alt="ComfySocks's main window" loading="lazy"></a>
+                <a href="#img1"><img src="images/main-window.png" alt="ComfySocks main window" loading="lazy"></a>
                 <div id="img1" class="lightbox" onclick="location.href='#';">
                     <img src="images/main-window.png" alt="">
                 </div>

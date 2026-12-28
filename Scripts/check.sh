@@ -43,6 +43,15 @@ assert info["CFBundleIdentifier"] == "com.binoio.sockystick"
 assert info["SUFeedURL"] == "https://raw.githubusercontent.com/binoio/ComfySocks/main/docs/appcast.xml"
 assert "https://github.com/binoio/ComfySocks/releases/latest" in Path("docs/index.html").read_text()
 
-ET.parse('docs/appcast.xml')
+channel = ET.parse('docs/appcast.xml').find('channel')
+assert channel.findtext('link') == 'https://bino.io/ComfySocks/appcast.xml'
+# The binary is published before the feed, so validate the advertised version.
+latest = channel.find('item')
+release = latest.findtext('title')
+asset = latest.find('enclosure')
+assert asset.get('url') == (
+    f'https://github.com/binoio/ComfySocks/releases/download/v{release}/ComfySocks-{release}.zip'
+)
+assert asset.get('{http://www.andymatuschak.org/xml-namespaces/sparkle}edSignature')
 print('Version, release notes, property lists, asset catalogs, and appcast checks passed')
 PY
