@@ -11,12 +11,26 @@ final class ComfySocksUITests: XCTestCase {
     override func setUpWithError() throws {
         continueAfterFailure = false
         app = XCUIApplication()
+        // Never prompt for real proxy credentials or change system proxies on launch/quit.
+        app.launchArguments = ["-isolatedUITest", "-sockystick.hideDockIcon", "NO",
+                               "-sockystick.proxyHost", "example.test", "-sockystick.proxyUsername", ""]
         app.launch()
     }
 
     override func tearDownWithError() throws {
         app?.terminate()
         app = nil
+    }
+
+    func testSSHModeHidesPasswordAndQR() {
+        app.activate()
+        let window = app.windows.firstMatch
+        let ssh = window.descendants(matching: .any)["SSH Tunnel"].firstMatch
+        XCTAssertTrue(ssh.waitForExistence(timeout: 5))
+        ssh.click()
+        XCTAssertTrue(window.buttons["Copy Public Key"].waitForExistence(timeout: 3))
+        XCTAssertFalse(window.buttons["showQRCodeButton"].exists)
+        XCTAssertEqual(window.secureTextFields.count, 0)
     }
 
     func testAppLaunchAndWindowElements() throws {

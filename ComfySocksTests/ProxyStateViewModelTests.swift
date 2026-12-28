@@ -16,6 +16,7 @@ final class MockNetworkProxyManager: NetworkProxyManagerProtocol {
 
     var toggleCalledCount = 0
     var setProxyStateCalledCount = 0
+    var failEnable = false
     var lastAuthUsed = false
     var lastUsername = ""
     var lastPassword = ""
@@ -47,7 +48,7 @@ final class MockNetworkProxyManager: NetworkProxyManagerProtocol {
     func setSOCKSProxyState(for interfaceName: String, enabled: Bool) -> Bool {
         setProxyStateCalledCount += 1
         socksConfigToReturn.isEnabled = enabled
-        return true
+        return !(enabled && failEnable)
     }
 
     func disableHTTPProxies(for interfaceName: String) {}
@@ -91,7 +92,7 @@ final class ProxyStateViewModelTests: XCTestCase {
     /// Tests run inside the real app host and share its defaults domain; snapshot and restore
     /// every key they touch so running the suite never wipes the user's saved proxy settings.
     static let isolatedDefaultsKeys = [
-        "sockystick.proxyHost", "sockystick.proxyPort", "sockystick.useAuthentication",
+        "sockystick.sshProfile", "sockystick.proxyHost", "sockystick.proxyPort", "sockystick.useAuthentication",
         "sockystick.proxyUsername", "sockystick.proxyPassword", "sockystick.autoStartProxyOnLaunch",
         "sockystick.hideDockIcon", "sockystick.resetSafariNetworkingOnToggle",
         LANDNSSettings.enabledKey, LANDNSSettings.serverKey, LANDNSSettings.domainsKey
@@ -125,6 +126,66 @@ final class ProxyStateViewModelTests: XCTestCase {
             }
         }
         super.tearDown()
+    }
+
+    func testSSHIsolatedFromPasswordAndQRAndReconnects() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.proxyUsername = "synthetic"
+        viewModel.proxyPassword = "synthetic-secret"
+        viewModel.ssh.enabled = true
+        XCTAssertNil(viewModel.currentConfig.shadowrocketURI())
+        viewModel.toggleProxy()
+        try await waitForSSH()
+        XCTAssertTrue(viewModel.isProxyEnabled)
+        XCTAssertEqual(mockManager.socksConfigToReturn.host, "127.0.0.1")
+        XCTAssertEqual(mockManager.socksConfigToReturn.port, 54001)
+        XCTAssertFalse(mockManager.lastAuthUsed)
+        XCTAssertEqual(mockManager.lastPassword, "")
+        XCTAssertEqual(mockManager.lastUsername, "")
+        tunnel.running = false
+        viewModel.refreshStatus()
+        try await waitForSSH()
+        XCTAssertEqual(mockManager.socksConfigToReturn.port, 54002)
+        viewModel.toggleProxy()
+        XCTAssertFalse(tunnel.running)
+        XCTAssertFalse(viewModel.isProxyEnabled)
+    }
+
+    func testSSHFailureAndCancellationLeaveProxyOff() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.enabled = true
+        tunnel.fail = true
+        viewModel.toggleProxy()
+        try await waitForSSH()
+        XCTAssertEqual(viewModel.displayedStatusMessage, "Untrusted host")
+        tunnel.fail = false
+        viewModel.toggleProxy()
+        viewModel.toggleProxy()
+        await Task.yield()
+        XCTAssertFalse(tunnel.running)
+        XCTAssertEqual(mockManager.setProxyStateCalledCount, 0)
+        XCTAssertFalse(viewModel.isProxyEnabled)
+    }
+
+    private func waitForSSH() async throws {
+        for _ in 0..<100 where viewModel.sshBusy {
+            try await Task.sleep(nanoseconds: 10_000_000)
+        }
+        XCTAssertFalse(viewModel.sshBusy)
+    }
+
+    /// networksetup may activate the local endpoint before the explicit state change fails.
+    func testSSHSetupFailureRollsBackListenerAndProxy() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.enabled = true
+        mockManager.failEnable = true
+        viewModel.toggleProxy()
+        try await waitForSSH()
+        XCTAssertFalse(mockManager.socksConfigToReturn.isEnabled)
+        XCTAssertFalse(tunnel.running)
     }
 
     func testInitialState() {

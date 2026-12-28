@@ -16,10 +16,12 @@
 		B07 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07; };
 		B08 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F08; };
 		B09 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F09; };
+		BSSHFields /* SSHFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = FSSHFields; };
 		B10 /* StatusBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10; };
 		B11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F11; };
 		B12 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = P01 /* Sparkle */; };
 		B13 /* KeychainHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F14; };
+		BSSHTunnel /* SSHTunnel.swift in Sources */ = {isa = PBXBuildFile; fileRef = FSSHTunnel; };
 		B14 /* LogEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15; };
 		B15 /* LogStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = F16; };
 		B16 /* LogsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F17; };
@@ -31,6 +33,7 @@
 		BT02 /* ProxyConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT02; };
 		BT03 /* ProxyStateViewModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT03; };
 		BT04 /* KeychainHelperTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT04; };
+		BSSHTunnelTests /* SSHTunnelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FSSHTunnelTests; };
 		BT05 /* LogStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT05; };
 		BT06 /* SOCKS5BridgeServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT06; };
 		BT07 /* LANDNSResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT07; };
@@ -65,11 +68,13 @@
 		F07 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F08 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		F09 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		FSSHFields /* SSHFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHFields.swift; sourceTree = "<group>"; };
 		F10 /* StatusBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBadgeView.swift; sourceTree = "<group>"; };
 		F11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F12 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		F13 /* ComfySocks.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ComfySocks.entitlements; sourceTree = "<group>"; };
 		F14 /* KeychainHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelper.swift; sourceTree = "<group>"; };
+		FSSHTunnel /* SSHTunnel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHTunnel.swift; sourceTree = "<group>"; };
 		F15 /* LogEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogEntry.swift; sourceTree = "<group>"; };
 		F16 /* LogStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogStore.swift; sourceTree = "<group>"; };
 		F17 /* LogsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogsView.swift; sourceTree = "<group>"; };
@@ -83,6 +88,7 @@
 		FT02 /* ProxyConfigTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyConfigTests.swift; sourceTree = "<group>"; };
 		FT03 /* ProxyStateViewModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyStateViewModelTests.swift; sourceTree = "<group>"; };
 		FT04 /* KeychainHelperTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainHelperTests.swift; sourceTree = "<group>"; };
+		FSSHTunnelTests /* SSHTunnelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHTunnelTests.swift; sourceTree = "<group>"; };
 		FT05 /* LogStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogStoreTests.swift; sourceTree = "<group>"; };
 		FT06 /* SOCKS5BridgeServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOCKS5BridgeServerTests.swift; sourceTree = "<group>"; };
 		FT07 /* LANDNSResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANDNSResolverTests.swift; sourceTree = "<group>"; };
@@ -158,6 +164,7 @@
 			children = (
 				F04 /* NetworkProxyManager.swift */,
 				F14 /* KeychainHelper.swift */,
+				FSSHTunnel /* SSHTunnel.swift */,
 				F16 /* LogStore.swift */,
 				F18 /* SOCKS5BridgeServer.swift */,
 				F19 /* LANDNSResolver.swift */,
@@ -180,6 +187,7 @@
 				F07 /* ContentView.swift */,
 				F08 /* MenuBarView.swift */,
 				F09 /* SettingsView.swift */,
+				FSSHFields /* SSHFields.swift */,
 				F10 /* StatusBadgeView.swift */,
 				F17 /* LogsView.swift */,
 				F20 /* ProxyQRCodeView.swift */,
@@ -194,6 +202,7 @@
 				FT02 /* ProxyConfigTests.swift */,
 				FT03 /* ProxyStateViewModelTests.swift */,
 				FT04 /* KeychainHelperTests.swift */,
+				FSSHTunnelTests /* SSHTunnelTests.swift */,
 				FT05 /* LogStoreTests.swift */,
 				FT06 /* SOCKS5BridgeServerTests.swift */,
 				FT07 /* LANDNSResolverTests.swift */,
@@ -347,8 +356,10 @@
 				B07 /* ContentView.swift in Sources */,
 				B08 /* MenuBarView.swift in Sources */,
 				B09 /* SettingsView.swift in Sources */,
+				BSSHFields /* SSHFields.swift in Sources */,
 				B10 /* StatusBadgeView.swift in Sources */,
 				B13 /* KeychainHelper.swift in Sources */,
+				BSSHTunnel /* SSHTunnel.swift in Sources */,
 				B14 /* LogEntry.swift in Sources */,
 				B15 /* LogStore.swift in Sources */,
 				B16 /* LogsView.swift in Sources */,
@@ -366,6 +377,7 @@
 				BT02 /* ProxyConfigTests.swift in Sources */,
 				BT03 /* ProxyStateViewModelTests.swift in Sources */,
 				BT04 /* KeychainHelperTests.swift in Sources */,
+				BSSHTunnelTests /* SSHTunnelTests.swift in Sources */,
 				BT05 /* LogStoreTests.swift in Sources */,
 				BT06 /* SOCKS5BridgeServerTests.swift in Sources */,
 				BT07 /* LANDNSResolverTests.swift in Sources */,

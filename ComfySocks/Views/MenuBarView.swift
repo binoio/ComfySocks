@@ -30,7 +30,9 @@ public struct MenuBarView: View {
         Text(viewModel.displayedStatusMessage)
             .disabled(true)
 
-        if let iface = viewModel.activeInterface {
+        if viewModel.ssh.enabled {
+            Text("SSH: \(viewModel.ssh.host):\(viewModel.ssh.port)")
+        } else if let iface = viewModel.activeInterface {
             let authStr = (viewModel.useAuthentication && !viewModel.proxyUsername.isEmpty) ? "\(viewModel.proxyUsername)@" : ""
             Button("Server: \(authStr)\(viewModel.proxyHost):\(viewModel.proxyPortString) (\(iface.name))") {}
                 .disabled(true)
@@ -39,7 +41,7 @@ public struct MenuBarView: View {
         Divider()
 
         // MARK: - Proxy Toggle Action
-        Button(viewModel.isProxyEnabled ? "Turn Off SOCKS5 Proxy" : "Turn On SOCKS5 Proxy") {
+        Button(viewModel.toggleTitle) {
             viewModel.toggleProxy()
         }
 
@@ -57,6 +59,7 @@ public struct MenuBarView: View {
                 }
             }
         }
+        .disabled(viewModel.sshLocked)
 
         Divider()
 

@@ -17,7 +17,7 @@ class ComfySocksAppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         if Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") != nil,
-           NSClassFromString("XCTestCase") == nil {
+           !ProxyStateViewModel.isTestHost {
             updaterController.startUpdater()
         }
         if let icon = NSImage(named: "AppIcon") {
@@ -52,7 +52,7 @@ class ComfySocksAppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard NSClassFromString("XCTestCase") == nil else { return .terminateNow }
+        guard !ProxyStateViewModel.isTestHost else { return .terminateNow }
         LogStore.log(level: .info, category: "Lifecycle", message: "applicationShouldTerminate: Disabling SOCKS5 proxy on exit")
         proxyViewModel?.disableProxyOnQuit()
         NetworkProxyManager.shared.disableAllSOCKSProxies(priorityInterfaceName: proxyViewModel?.activeInterface?.name)
@@ -60,7 +60,7 @@ class ComfySocksAppDelegate: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func applicationWillTerminate(_ notification: Notification) {
-        guard NSClassFromString("XCTestCase") == nil else { return }
+        guard !ProxyStateViewModel.isTestHost else { return }
         LogStore.log(level: .info, category: "Lifecycle", message: "applicationWillTerminate: Disabling SOCKS5 proxy on exit")
         proxyViewModel?.disableProxyOnQuit()
         NetworkProxyManager.shared.disableAllSOCKSProxies(priorityInterfaceName: proxyViewModel?.activeInterface?.name)
@@ -99,7 +99,7 @@ struct ComfySocksApp: App {
             }
 
             CommandMenu("Proxy") {
-                Button(proxyViewModel.isProxyEnabled ? "Disable SOCKS5 Proxy" : "Enable SOCKS5 Proxy") {
+                Button(proxyViewModel.toggleTitle) {
                     proxyViewModel.toggleProxy()
                 }
                 .keyboardShortcut("t", modifiers: .command)
