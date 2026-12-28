@@ -95,7 +95,7 @@ final class ProxyStateViewModelTests: XCTestCase {
     static let isolatedDefaultsKeys = [
         "sockystick.defaultMode", "sockystick.sshProfile", "sockystick.proxyHost", "sockystick.proxyPort", "sockystick.useAuthentication",
         "sockystick.proxyUsername", "sockystick.proxyPassword", "sockystick.autoStartProxyOnLaunch",
-        "sockystick.hideDockIcon", "sockystick.resetSafariNetworkingOnToggle",
+        "sockystick.hideStatusBar", "sockystick.hideDockIcon", "sockystick.resetSafariNetworkingOnToggle",
         LANDNSSettings.enabledKey, LANDNSSettings.serverKey, LANDNSSettings.domainsKey
     ]
     private var savedDefaults: [String: Any] = [:]
@@ -307,6 +307,15 @@ final class ProxyStateViewModelTests: XCTestCase {
         XCTAssertEqual(connectedIcon.size.width, 18.0)
         XCTAssertEqual(connectedIcon.size.height, 18.0)
         XCTAssertTrue(connectedIcon.isTemplate)
+    }
+
+    func testStatusBarPreference() {
+        XCTAssertFalse(viewModel.hideStatusBar)
+        viewModel.hideStatusBar = true
+        viewModel = ProxyStateViewModel(proxyManager: mockManager, keychainAccount: "socks5_password_test")
+        XCTAssertTrue(viewModel.hideStatusBar)
+        viewModel.hideStatusBar = false
+        XCTAssertFalse(UserDefaults.standard.bool(forKey: "sockystick.hideStatusBar"))
     }
 
     func testHideDockIconToggleAndPersistence() {

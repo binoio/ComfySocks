@@ -56,32 +56,22 @@ public struct ContentView: View {
             }
             .formStyle(.grouped)
 
-            Divider()
-
-            // MARK: - Footer Status Bar
-            HStack {
-                Image(systemName: (viewModel.ssh.enabled || viewModel.useAuthentication) ? "lock.shield" : "info.circle")
-                    .foregroundColor(.secondary)
-                Text(viewModel.displayedStatusMessage)
-                    .font(.caption)
-                    .foregroundColor(.secondary)
-                    .lineLimit(1)
-                    .help(viewModel.displayedStatusMessage)
-
-                Spacer()
-
-                Button(action: {
-                    viewModel.refreshStatus()
-                }) {
-                    Image(systemName: "arrow.clockwise")
-                        .rotationEffect(.degrees(viewModel.isUpdating ? 360 : 0))
+            if !viewModel.hideStatusBar {
+                Divider()
+                HStack {
+                    Image(systemName: (viewModel.ssh.enabled || viewModel.useAuthentication) ? "lock.shield" : "info.circle")
+                    Text(viewModel.displayedStatusMessage)
+                        .font(.caption)
+                        .lineLimit(1)
+                        .help(viewModel.displayedStatusMessage)
+                        .accessibilityIdentifier("statusBarMessage")
                 }
-                .buttonStyle(.plain)
-                .help("Refresh Status")
+                .foregroundColor(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(Color(NSColor.windowBackgroundColor))
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-            .background(Color(NSColor.windowBackgroundColor))
         }
         .navigationTitle("ComfySocks")
         .frame(minWidth: 480, idealWidth: 520, maxWidth: 580, minHeight: 550, idealHeight: 590, maxHeight: 600)

@@ -23,7 +23,11 @@ A macOS GUI Dock and Menu Bar app for quickly toggling SOCKS5 proxy configuratio
 
 ## Connection settings
 
-Edit the connection type and its details in the main window. In **Settings → General**, choose **Default connection** to select a mode for the next launch, including automatic connections. **Last used** keeps the previous behavior. Changing the default leaves your current connection alone.
+Select the active interface and edit connection details in the main window. The menu bar dropdown lets you toggle the proxy or reopen the window.
+
+Use **View → Hide Status Bar** or **Show Status Bar** to change the main window footer. ComfySocks remembers your choice. **Proxy → Refresh Status** (⌘R) and **Window → Logs** (⌥⌘L) remain available with the status bar hidden.
+
+In **Settings → General**, choose **Default connection** to select a mode for the next launch, including automatic connections. **Last used** keeps the previous behavior. Changing the default leaves your current connection alone.
 
 ## SSH tunnel
 

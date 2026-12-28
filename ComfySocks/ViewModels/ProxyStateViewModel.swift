@@ -59,6 +59,13 @@ public final class ProxyStateViewModel: ObservableObject {
     @Published public var proxyUsername: String
     @Published public var proxyPassword: String
 
+    @Published var hideStatusBar = false {
+        didSet {
+            guard !Self.isTestHost || !(proxyManager is NetworkProxyManager) else { return }
+            UserDefaults.standard.set(hideStatusBar, forKey: "sockystick.hideStatusBar")
+        }
+    }
+
     @Published public var hideDockIcon: Bool {
         didSet {
             UserDefaults.standard.set(hideDockIcon, forKey: "sockystick.hideDockIcon")
@@ -219,6 +226,7 @@ public final class ProxyStateViewModel: ObservableObject {
         self.launchAtLogin = (SMAppService.mainApp.status == .enabled)
 
         guard !isUnitTestHost else { return }
+        hideStatusBar = UserDefaults.standard.bool(forKey: "sockystick.hideStatusBar")
         if let data = UserDefaults.standard.data(forKey: Self.sshKey) {
             ssh = (try? JSONDecoder().decode(SSHProfile.self, from: data)) ?? SSHProfile(enabled: true)
         }
