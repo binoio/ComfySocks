@@ -98,6 +98,12 @@ struct ComfySocksApp: App {
                 CheckForUpdatesView(viewModel: appDelegate.updaterViewModel)
             }
 
+            CommandGroup(after: .toolbar) {
+                Button(proxyViewModel.hideStatusBar ? "Show Status Bar" : "Hide Status Bar") {
+                    proxyViewModel.hideStatusBar.toggle()
+                }
+            }
+
             CommandMenu("Proxy") {
                 Button(proxyViewModel.toggleTitle) {
                     proxyViewModel.toggleProxy()
@@ -132,10 +138,6 @@ struct ComfySocksApp: App {
                             firstWindow.makeKeyAndOrderFront(nil)
                         }
                     }
-                },
-                openLogsWindowAction: {
-                    NSApp.activate(ignoringOtherApps: true)
-                    openWindow(id: "logs")
                 }
             )
         } label: {

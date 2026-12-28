@@ -119,6 +119,39 @@ final class ComfySocksUITests: XCTestCase {
         general.click()
     }
 
+    func testMenuBarDropdown() {
+        let item = app.statusItems.firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5))
+        item.click()
+        XCTAssertTrue(app.menuItems["Open ComfySocks…"].firstMatch.waitForExistence(timeout: 3))
+        XCTAssertFalse(app.menuItems["Target Interface"].firstMatch.exists)
+        XCTAssertFalse(app.menuItems["Diagnostic Logs…"].firstMatch.exists)
+        app.typeKey(.escape, modifierFlags: [])
+    }
+
+    func testStatusBarVisibility() {
+        app.activate()
+        let window = app.windows.firstMatch
+        if !window.waitForExistence(timeout: 2) {
+            app.typeKey("n", modifierFlags: .command)
+            XCTAssertTrue(window.waitForExistence(timeout: 5))
+        }
+        let message = window.staticTexts["statusBarMessage"]
+        XCTAssertTrue(message.waitForExistence(timeout: 3))
+        XCTAssertFalse(window.buttons["Refresh Status"].exists)
+        capture(window, name: "Status bar visible")
+
+        let view = app.menuBars.menuBarItems["View"]
+        view.click()
+        app.menuItems["Hide Status Bar"].firstMatch.click()
+        XCTAssertFalse(message.exists)
+        XCTAssertTrue(window.popUpButtons["connectionType"].exists)
+        capture(window, name: "Status bar hidden")
+        view.click()
+        app.menuItems["Show Status Bar"].firstMatch.click()
+        XCTAssertTrue(message.waitForExistence(timeout: 3))
+    }
+
     func testAppLaunchAndWindowElements() throws {
         app.activate()
         

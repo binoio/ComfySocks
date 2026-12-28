@@ -11,18 +11,15 @@ public struct MenuBarView: View {
     @ObservedObject public var viewModel: ProxyStateViewModel
     @ObservedObject public var updaterViewModel: UpdaterViewModel
     public var openMainWindowAction: () -> Void
-    public var openLogsWindowAction: (() -> Void)?
 
     public init(
         viewModel: ProxyStateViewModel,
         updaterViewModel: UpdaterViewModel,
-        openMainWindowAction: @escaping () -> Void,
-        openLogsWindowAction: (() -> Void)? = nil
+        openMainWindowAction: @escaping () -> Void
     ) {
         self.viewModel = viewModel
         self.updaterViewModel = updaterViewModel
         self.openMainWindowAction = openMainWindowAction
-        self.openLogsWindowAction = openLogsWindowAction
     }
 
     public var body: some View {
@@ -47,33 +44,11 @@ public struct MenuBarView: View {
             viewModel.toggleProxy()
         }
 
-        // MARK: - Interface Selector Submenu
-        Menu("Target Interface") {
-            ForEach(viewModel.availableInterfaces) { iface in
-                Button(action: {
-                    viewModel.selectInterface(iface)
-                }) {
-                    if iface.id == viewModel.activeInterface?.id {
-                        Text("✓ \(iface.displayName)")
-                    } else {
-                        Text(iface.displayName)
-                    }
-                }
-            }
-        }
-        .disabled(viewModel.sshLocked)
-
         Divider()
 
         // MARK: - Window & Preferences Actions
         Button("Open ComfySocks…") {
             openMainWindowAction()
-        }
-
-        if let openLogs = openLogsWindowAction {
-            Button("Diagnostic Logs…") {
-                openLogs()
-            }
         }
 
         Button("Settings…") {
