@@ -33,9 +33,20 @@ public struct SettingsView: View {
                     }
                 }
 
-                Section("Launch & Startup Behavior") {
+                Section("Startup") {
                     Toggle("Start ComfySocks at login", isOn: $proxyViewModel.launchAtLogin)
-                    Toggle("Automatically enable SOCKS5 proxy on app launch", isOn: $proxyViewModel.autoStartProxyOnLaunch)
+                    Picker("Default connection", selection: $proxyViewModel.defaultMode) {
+                        Text("Last used").tag(SSHProfile.Mode?.none)
+                        ForEach(SSHProfile.Mode.allCases, id: \.self) { mode in
+                            Text(mode.title).tag(Optional(mode))
+                        }
+                    }
+                    .pickerStyle(.menu)
+                    .accessibilityIdentifier("defaultConnection")
+                    Toggle("Connect automatically on launch", isOn: $proxyViewModel.autoStartProxyOnLaunch)
+                    Text("The default applies the next time ComfySocks opens. Edit connection details in the main window.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Safari & iCloud Private Relay") {
@@ -44,28 +55,36 @@ public struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-
-                Section("LAN DNS (Split-Horizon Names)") {
-                    Toggle("Resolve hostnames via LAN DNS before proxying", isOn: $proxyViewModel.lanDNSEnabled)
-                    TextField("DNS Server:", text: $proxyViewModel.lanDNSServer, prompt: Text("Auto (\(proxyViewModel.detectedLANDNSServer))"))
-                        .textFieldStyle(.roundedBorder)
-                        .disabled(!proxyViewModel.lanDNSEnabled)
-                        .onSubmit { proxyViewModel.applyLANDNSSettings() }
-                    TextField("Domains:", text: $proxyViewModel.lanDNSDomains, prompt: Text("All hostnames (e.g. example.com, home.arpa)"))
-                        .textFieldStyle(.roundedBorder)
-                        .disabled(!proxyViewModel.lanDNSEnabled)
-                        .onSubmit { proxyViewModel.applyLANDNSSettings() }
-                    Text("Looks up names on your LAN DNS server (e.g. Pi-hole) and sends the LAN address to the proxy, so internal names don't resolve to public WAN addresses on the remote side. Falls back to remote resolution if the lookup fails. Press Return to apply.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                ConnectionFields(model: proxyViewModel)
             }
             .formStyle(.grouped)
             .padding(10)
             .tabItem {
                 Label("General", systemImage: "gearshape")
+            }
+
+            // MARK: - Network Tab
+            Form {
+                Section("LAN DNS (Split-Horizon Names)") {
+                    Toggle("Resolve hostnames via LAN DNS before proxying", isOn: $proxyViewModel.lanDNSEnabled)
+                    TextField("DNS server", text: $proxyViewModel.lanDNSServer, prompt: Text("Auto (\(proxyViewModel.detectedLANDNSServer))"))
+                        .accessibilityIdentifier("lanDNSServer")
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(!proxyViewModel.lanDNSEnabled)
+                        .onSubmit { proxyViewModel.applyLANDNSSettings() }
+                    TextField("Domains", text: $proxyViewModel.lanDNSDomains, prompt: Text("All hostnames"))
+                        .accessibilityIdentifier("lanDNSDomains")
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(!proxyViewModel.lanDNSEnabled)
+                        .onSubmit { proxyViewModel.applyLANDNSSettings() }
+                    Text("Leave the server blank for automatic detection. Enter comma-separated domains to limit lookups, or leave blank for all hosts. If a lookup fails, the proxy resolves the name. Press Return to apply.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .formStyle(.grouped)
+            .padding(10)
+            .tabItem {
+                Label("Network", systemImage: "network")
             }
 
             // MARK: - Sparkle Updates Tab

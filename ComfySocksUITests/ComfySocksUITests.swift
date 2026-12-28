@@ -88,16 +88,35 @@ final class ComfySocksUITests: XCTestCase {
         XCTAssertTrue(alias.waitForExistence(timeout: 3))
         XCTAssertEqual(alias.value as? String, "homelab")
         capture(window, name: "SSH Config")
+    }
 
+    func testNetworkSettings() {
+        app.activate()
         app.typeKey(",", modifierFlags: .command)
         let settings = app.windows.firstMatch
-        XCTAssertTrue(settings.descendants(matching: .any)["General"].firstMatch.waitForExistence(timeout: 3))
-        settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -800)
-        let settingsAlias = settings.comboBoxes["sshConfigAlias"]
-        XCTAssertTrue(settingsAlias.waitForExistence(timeout: 3))
-        XCTAssertEqual(settingsAlias.value as? String, "homelab")
-        XCTAssertEqual(settings.popUpButtons["connectionType"].frame.maxX, settingsAlias.frame.maxX, accuracy: 6)
-        capture(settings, name: "Settings")
+        let general = settings.descendants(matching: .any)["General"].firstMatch
+        let network = settings.descendants(matching: .any)["Network"].firstMatch
+        XCTAssertTrue(general.waitForExistence(timeout: 5))
+        general.click()
+        // A second connection editor previously appeared below the DNS fields.
+        XCTAssertFalse(settings.popUpButtons["connectionType"].exists)
+        XCTAssertFalse(settings.textFields["lanDNSServer"].exists)
+        let startup = settings.popUpButtons["defaultConnection"]
+        XCTAssertEqual(startup.value as? String, "Last used")
+        startup.click()
+        app.menuItems["SSH Config"].firstMatch.click()
+        XCTAssertEqual(startup.value as? String, "SSH Config")
+        capture(settings, name: "General")
+
+        XCTAssertTrue(network.waitForExistence(timeout: 3))
+        network.click()
+        let server = settings.textFields["lanDNSServer"]
+        XCTAssertTrue(server.waitForExistence(timeout: 3))
+        XCTAssertEqual(server.value as? String, "192.0.2.1")
+        XCTAssertEqual(settings.textFields["lanDNSDomains"].value as? String, "example.test")
+        XCTAssertFalse(settings.popUpButtons["connectionType"].exists)
+        capture(settings, name: "Network")
+        general.click()
     }
 
     func testAppLaunchAndWindowElements() throws {
