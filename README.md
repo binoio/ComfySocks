@@ -23,11 +23,21 @@ A macOS GUI Dock and Menu Bar app for quickly toggling SOCKS5 proxy configuratio
 
 ## SSH tunnel
 
+### Use an existing SSH alias
+
+If `ssh homelab` works in Terminal, turn off the proxy, choose **SSH Config** in the main window or Settings → General, select or type `homelab`, then click **Connect SSH Tunnel**. The host menu suggests literal `Host` entries from `~/.ssh/config`. Type aliases defined by `Include` files or wildcard rules directly.
+
+OpenSSH resolves the host, user, port, identity files, agent and jump host. Verify the host fingerprint in Terminal before connecting. The app uses noninteractive public-key authentication and strict host verification. Unlock encrypted keys in an agent the app can access. For a custom agent, configure `IdentityAgent` in the host entry if the socket is available only in your shell.
+
+Use a trusted config. OpenSSH can run local commands through directives such as `Match exec` and `ProxyCommand`. ComfySocks uses a private control socket, disables session commands and configured forwards on the main connection, and requests its own loopback SOCKS listener. The manual SSH settings are saved separately.
+
+### Enter server details manually
+
 With the proxy off, choose **SSH Tunnel** in the main window or Settings → General. Enter the actual server hostname, SSH port (usually 22) and account name. The server needs to permit TCP forwarding. No remote SOCKS daemon is required.
 
 1. Choose an existing private key. For a passphrase-protected key, unlock it with the macOS SSH agent and Keychain using `ssh-add --apple-use-keychain ~/.ssh/id_ed25519` (substitute your path). Alternatively, **Generate Ed25519** creates a new key without a passphrase in a private directory under `~/.ssh`. Protect that file like a password.
 2. Use **Copy Public Key** with a matching `.pub` file and add the copied line to the remote account’s `~/.ssh/authorized_keys`. Keep the private file on this Mac.
-3. Verify the host in Terminal, for example with `ssh -F /dev/null -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 -p 22 alice@server.example.com`. Substitute your key, port, username and server. Compare the fingerprint with one obtained independently from the administrator before accepting. Exit the session. ComfySocks requires a matching known host and ignores SSH config aliases and custom commands.
+3. Verify the host in Terminal, for example with `ssh -F /dev/null -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 -p 22 alice@server.example.com`. Substitute your key, port, username and server. Compare the fingerprint with one obtained independently from the administrator before accepting. Exit the session. Manual SSH Tunnel mode requires a matching known host and ignores SSH configuration files.
 4. Select **Connect SSH Tunnel**. The app starts macOS OpenSSH on a random IPv4 loopback port, checks the local SOCKS handshake, then configures the selected network service. LAN DNS settings still apply. QR export is available only in SOCKS5 mode.
 
 Keep ComfySocks open. If SSH exits while enabled, the app retries automatically while the service remains enabled. Proxy-aware apps can lose connectivity during recovery. This is not a VPN or a kill switch. Local processes can use the loopback listener. Turn off the proxy before switching profiles or interfaces.

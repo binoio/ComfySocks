@@ -30,7 +30,9 @@ public struct MenuBarView: View {
         Text(viewModel.displayedStatusMessage)
             .disabled(true)
 
-        if viewModel.ssh.enabled {
+        if viewModel.ssh.mode == .config {
+            Text("SSH Config: \(viewModel.ssh.alias)")
+        } else if viewModel.ssh.enabled {
             Text("SSH: \(viewModel.ssh.host):\(viewModel.ssh.port)")
         } else if let iface = viewModel.activeInterface {
             let authStr = (viewModel.useAuthentication && !viewModel.proxyUsername.isEmpty) ? "\(viewModel.proxyUsername)@" : ""
