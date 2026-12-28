@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# build.sh: Build Sockystick.app.
+# build.sh: Build ComfySocks.app.
 #
 # Usage: Scripts/build.sh [--release]
 #   Debug build by default. --release builds the Release configuration.
@@ -17,14 +17,14 @@ fi
 
 DERIVED_DATA="build/DerivedData"
 
-echo "==> Building Sockystick ($CONFIGURATION)"
+echo "==> Building ComfySocks ($CONFIGURATION)"
 xcodebuild \
-    -project Sockystick.xcodeproj \
-    -scheme Sockystick \
+    -project ComfySocks.xcodeproj \
+    -scheme ComfySocks \
     -configuration "$CONFIGURATION" \
     -derivedDataPath "$DERIVED_DATA" \
     -destination 'generic/platform=macOS' \
     build
 
-APP="$DERIVED_DATA/Build/Products/$CONFIGURATION/Sockystick.app"
+APP="$DERIVED_DATA/Build/Products/$CONFIGURATION/ComfySocks.app"
 echo "==> Built $APP"

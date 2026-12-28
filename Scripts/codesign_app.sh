@@ -1,10 +1,10 @@
 #!/bin/zsh
 #
-# codesign_app.sh: Sign Sockystick.app inside-out (never --deep) with hardened
+# codesign_app.sh: Sign ComfySocks.app inside-out (never --deep) with hardened
 # runtime and the app's sandbox/network entitlements. Sparkle's helpers are signed
 # individually; its XPC services keep their shipped entitlements.
 #
-# Usage: Scripts/codesign_app.sh <path/to/Sockystick.app> <signing-identity>
+# Usage: Scripts/codesign_app.sh <path/to/ComfySocks.app> <signing-identity>
 
 set -euo pipefail
 
@@ -12,7 +12,7 @@ APP_BUNDLE="${1:?usage: codesign_app.sh <app> <identity>}"
 IDENTITY="${2:?usage: codesign_app.sh <app> <identity>}"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-ENTITLEMENTS="$REPO_ROOT/Sockystick/Sockystick.entitlements"
+ENTITLEMENTS="$REPO_ROOT/ComfySocks/ComfySocks.entitlements"
 
 CODESIGN_FLAGS=(--force --options runtime --timestamp -s "$IDENTITY")
 

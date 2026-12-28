@@ -1,18 +1,18 @@
 #!/bin/zsh
 #
 # release.sh: Build, sign, notarize (App Store Connect API), EdDSA-sign,
-# and publish a Sockystick release with an updated Sparkle appcast.
+# and package a ComfySocks release with an updated Sparkle appcast.
 
 set -euo pipefail
 
-IDENTITY="${SOCKYSTICK_SIGN_IDENTITY:-Developer ID Application: Michael Bino (43L352U8Y8)}"
-REPO="binoio/sockystick"
+IDENTITY="${COMFYSOCKS_SIGN_IDENTITY:-${SOCKYSTICK_SIGN_IDENTITY:-Developer ID Application: Michael Bino (43L352U8Y8)}}"
+REPO="binoio/ComfySocks"
 
 REPO_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$REPO_ROOT"
 
 NOTARY_PROFILE=""
-for candidate in "${SOCKYSTICK_NOTARY_PROFILE:-}" sockystick-notary edith-notary atmo-notary; do
+for candidate in "${COMFYSOCKS_NOTARY_PROFILE:-}" comfysocks-notary "${SOCKYSTICK_NOTARY_PROFILE:-}" sockystick-notary edith-notary atmo-notary; do
     [[ -n "$candidate" ]] || continue
     if xcrun notarytool history --keychain-profile "$candidate" >/dev/null 2>&1; then
         NOTARY_PROFILE="$candidate"
@@ -20,17 +20,17 @@ for candidate in "${SOCKYSTICK_NOTARY_PROFILE:-}" sockystick-notary edith-notary
     fi
 done
 
-VERSION=$(grep -m1 'MARKETING_VERSION' Sockystick.xcodeproj/project.pbxproj | sed 's/[^0-9.]*//g')
-BUILD_NUMBER=$(grep -m1 'CURRENT_PROJECT_VERSION' Sockystick.xcodeproj/project.pbxproj | sed 's/[^0-9.]*//g')
+VERSION=$(grep -m1 'MARKETING_VERSION' ComfySocks.xcodeproj/project.pbxproj | sed 's/[^0-9.]*//g')
+BUILD_NUMBER=$(grep -m1 'CURRENT_PROJECT_VERSION' ComfySocks.xcodeproj/project.pbxproj | sed 's/[^0-9.]*//g')
 TAG="v${VERSION}"
 DERIVED_DATA="build/DerivedData"
-APP="dist/Sockystick.app"
+APP="dist/ComfySocks.app"
 FRAMEWORK="$APP/Contents/Frameworks/Sparkle.framework"
-ZIP="dist/Sockystick-${VERSION}.zip"
-NOTES_MD="ReleaseNotes/Sockystick-${VERSION}.md"
-NOTES_HTML="ReleaseNotes/Sockystick-${VERSION}.html"
+ZIP="dist/ComfySocks-${VERSION}.zip"
+NOTES_MD="ReleaseNotes/ComfySocks-${VERSION}.md"
+NOTES_HTML="ReleaseNotes/ComfySocks-${VERSION}.html"
 
-echo "==> Preflight for Sockystick ${VERSION} (build ${BUILD_NUMBER}, notary profile: ${NOTARY_PROFILE:-none})"
+echo "==> Preflight for ComfySocks ${VERSION} (build ${BUILD_NUMBER}, notary profile: ${NOTARY_PROFILE:-none})"
 
 [[ "$BUILD_NUMBER" == "$VERSION" ]] || { echo "error: CURRENT_PROJECT_VERSION ($BUILD_NUMBER) must match MARKETING_VERSION ($VERSION)" >&2; exit 1; }
 [[ -f "$NOTES_MD" ]] || { echo "error: $NOTES_MD missing" >&2; exit 1; }
@@ -38,8 +38,8 @@ echo "==> Preflight for Sockystick ${VERSION} (build ${BUILD_NUMBER}, notary pro
 
 echo "==> Building (Release, unsigned; signed inside-out below)"
 xcodebuild \
-    -project Sockystick.xcodeproj \
-    -scheme Sockystick \
+    -project ComfySocks.xcodeproj \
+    -scheme ComfySocks \
     -configuration Release \
     -derivedDataPath "$DERIVED_DATA" \
     -destination 'generic/platform=macOS' \
@@ -48,7 +48,7 @@ xcodebuild \
 
 mkdir -p dist
 rm -rf "$APP"
-ditto "$DERIVED_DATA/Build/Products/Release/Sockystick.app" "$APP"
+ditto "$DERIVED_DATA/Build/Products/Release/ComfySocks.app" "$APP"
 
 SPARKLE_BIN=$(find "$DERIVED_DATA/SourcePackages/artifacts" -type d -name bin -path "*parkle*" 2>/dev/null | head -1)
 
@@ -80,10 +80,10 @@ if [[ -n "$SPARKLE_BIN" && -x "$SPARKLE_BIN/generate_appcast" ]]; then
     rm -rf "$WORK"
     mkdir -p "$WORK"
     cp "$ZIP" "$WORK/"
-    cp "$NOTES_HTML" "$WORK/Sockystick-${VERSION}.html"
+    cp "$NOTES_HTML" "$WORK/ComfySocks-${VERSION}.html"
     "$SPARKLE_BIN/generate_appcast" \
         --download-url-prefix "https://github.com/${REPO}/releases/download/${TAG}/" \
-        --embed-release-notes \
+        --maximum-versions 100 --embed-release-notes \
         -o docs/appcast.xml "$WORK"
 fi
 

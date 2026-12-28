@@ -1,6 +1,6 @@
 #!/usr/bin/env swift
 //
-// generate_icon.swift: Render Sockystick's app icon — a cozy, highly-detailed
+// generate_icon.swift: Render ComfySocks's app icon — a cozy, highly-detailed
 // 3D chunky knitted wool sock with retro stripes on a subtle matte slate gradient,
 // filling the macOS squircle.
 //
@@ -116,7 +116,7 @@ if args.count > 1 {
     try! d.write(to: URL(fileURLWithPath: args[1]))
     print("wrote \(args[1])")
 } else {
-    let iconset = "\(repoRoot)/Sockystick/Assets.xcassets/AppIcon.appiconset"
+    let iconset = "\(repoRoot)/ComfySocks/Assets.xcassets/AppIcon.appiconset"
     let sizes = [("icon_16x16.png", 16), ("icon_16x16@2x.png", 32),
                  ("icon_32x32.png", 32), ("icon_32x32@2x.png", 64),
                  ("icon_128x128.png", 128), ("icon_128x128@2x.png", 256),
@@ -134,10 +134,4 @@ if args.count > 1 {
     let data1024 = rep1024.representation(using: .png, properties: [:])!
     try! data1024.write(to: URL(fileURLWithPath: "\(repoRoot)/docs/icon.png"))
     print("wrote \(repoRoot)/docs/icon.png")
-
-    let binoPath = "/Users/mabino/Downloads/homelab/web/bino.io/sockystick/icon.png"
-    if FileManager.default.fileExists(atPath: URL(fileURLWithPath: binoPath).deletingLastPathComponent().path) {
-        try? data1024.write(to: URL(fileURLWithPath: binoPath))
-        print("wrote \(binoPath)")
-    }
 }

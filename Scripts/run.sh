@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# run.sh: Build (Debug) and launch Sockystick.app.
+# run.sh: Build (Debug) and launch ComfySocks.app.
 
 set -euo pipefail
 
@@ -9,6 +9,6 @@ cd "$REPO_ROOT"
 
 zsh Scripts/build.sh
 
-APP="build/DerivedData/Build/Products/Debug/Sockystick.app"
+APP="build/DerivedData/Build/Products/Debug/ComfySocks.app"
 echo "==> Launching $APP"
 open "$APP"
