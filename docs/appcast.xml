@@ -6,6 +6,23 @@
         <description>Most recent updates for ComfySocks.</description>
         <language>en</language>
         <item>
+            <title>1.5.0</title>
+            <pubDate>Mon, 28 Dec 2026 18:30:48 -0500</pubDate>
+            <sparkle:version>1.5.0</sparkle:version>
+            <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[<h2>ComfySocks 1.5.0</h2>
+<p>Choose <strong>View → Hide Status Bar</strong> to hide the bottom of the main window. Choose <strong>View → Show Status Bar</strong> to bring it back. ComfySocks remembers your choice across launches.</p>
+<ul>
+  <li>The menu bar dropdown no longer lists Target Interface or Diagnostic Logs. Select the active interface in the main window and open <strong>Window → Logs</strong> (⌥⌘L) for diagnostics.</li>
+  <li>The refresh icon has been removed from the status bar. Status still updates automatically. Use <strong>Proxy → Refresh Status</strong> (⌘R) to refresh it manually.</li>
+</ul>
+<p>Requires Apple silicon and macOS 13 or later. Intel Macs can use <a href="https://github.com/binoio/ComfySocks/releases/tag/v1.2.0">ComfySocks 1.2.0</a>.</p>
+]]></description>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.5.0/ComfySocks-1.5.0.zip" length="3098281" type="application/octet-stream" sparkle:edSignature="0iY4LOEuixDn9uV+8JWysBB71QRtMtGy2LzIeV+q/YFtpc8OrltP4LhpUw7N71Z+mVwveBHvTN1W8UHWjPAaDg=="/>
+        </item>
+        <item>
             <title>1.4.0</title>
             <pubDate>Mon, 28 Dec 2026 18:07:10 -0500</pubDate>
             <sparkle:version>1.4.0</sparkle:version>
