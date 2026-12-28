@@ -1,24 +1,25 @@
-# Release Instructions for Sockystick
+# Releasing ComfySocks
 
-To publish a new release of Sockystick:
+Use a Mac with Xcode, GitHub CLI access to binoio/ComfySocks, a Developer ID Application certificate, a notarytool Keychain profile and the original Sparkle private key in Keychain. Restore these separately. Set COMFYSOCKS_SIGN_IDENTITY and COMFYSOCKS_NOTARY_PROFILE to override the defaults. Legacy SOCKYSTICK variables still work.
 
-1. **Version Bump**:
-   - Update `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` in `Sockystick.xcodeproj/project.pbxproj`.
-   - Update `VERSION` file.
-   
-2. **Release Notes**:
-   - Write `ReleaseNotes/Sockystick-X.Y.Z.md` (for GitHub releases).
-   - Write `ReleaseNotes/Sockystick-X.Y.Z.html` (for Sparkle appcast).
+1. Match VERSION, MARKETING_VERSION and CURRENT_PROJECT_VERSION in ComfySocks.xcodeproj/project.pbxproj. Add both Markdown and HTML notes in ReleaseNotes/ComfySocks-X.Y.Z.*.
+2. Run the checks below. UI tests require macOS automation access. Screen capture requires Screen Recording access. Inspect docs/images/main-window.png for private data before staging it.
+3. Confirm notarization was accepted, the ticket was stapled and docs/appcast.xml contains the new signed enclosure. Verify the archive URL, size and signature. Keep the original bundle ID, Keychain service, preferences and Sparkle public key.
+4. Merge the tested app changes and publish the ZIP from that commit before distributing the updated feed. The packaging script does not tag or publish.
 
-3. **Release Execution**:
-   ```bash
-   zsh Scripts/release.sh
-   ```
+```zsh
+zsh Scripts/check.sh
+zsh Scripts/test.sh --ui
+zsh Scripts/release.sh
+spctl -a -vv -t exec dist/ComfySocks.app
+zsh Scripts/screenshots.sh --local
+```
 
-`release.sh` handles:
-- Preflight verification (working tree clean, version matching, release notes).
-- Building Release configuration with Xcode.
-- Inside-out codesigning with entitlements and hardened runtime (`Scripts/codesign_app.sh`).
-- Notarization with Apple Store Connect API (`notarytool`) and stapling (`stapler`).
-- Generating Sparkle appcast (`docs/appcast.xml`).
-- Publishing release to GitHub and pushing tags.
+From the merged release commit run
+
+```zsh
+version=$(cat VERSION)
+gh release create "v$version" "dist/ComfySocks-$version.zip" --target "$(git rev-parse HEAD)" --title "ComfySocks $version" --notes-file "ReleaseNotes/ComfySocks-$version.md"
+```
+
+Publish the generated feed through a follow-up pull request and verify the download from https://bino.io/ComfySocks/appcast.xml.

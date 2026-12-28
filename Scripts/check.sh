@@ -17,7 +17,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 version = Path('VERSION').read_text().strip()
-project = Path('Sockystick.xcodeproj/project.pbxproj').read_text()
+project = Path('ComfySocks.xcodeproj/project.pbxproj').read_text()
 for setting in ('MARKETING_VERSION', 'CURRENT_PROJECT_VERSION'):
     values = re.findall(rf'\b{setting}\s*=\s*([^;]+);', project)
     assert values and all(value.strip() == version for value in values), (
@@ -25,16 +25,23 @@ for setting in ('MARKETING_VERSION', 'CURRENT_PROJECT_VERSION'):
     )
 
 for suffix in ('md', 'html'):
-    assert Path(f'ReleaseNotes/Sockystick-{version}.{suffix}').is_file(), (
+    assert Path(f'ReleaseNotes/ComfySocks-{version}.{suffix}').is_file(), (
         f'Missing {suffix} release notes for {version}'
     )
 
-for path in (Path('Sockystick/Info.plist'), Path('Sockystick/Sockystick.entitlements')):
+for path in (Path('ComfySocks/Info.plist'), Path('ComfySocks/ComfySocks.entitlements')):
     with path.open('rb') as file:
         plistlib.load(file)
 
-for path in Path('Sockystick/Assets.xcassets').rglob('Contents.json'):
+for path in Path('ComfySocks/Assets.xcassets').rglob('Contents.json'):
     json.loads(path.read_text())
+
+# Preserve upgrade identity while moving the app and its signed update feed.
+info = plistlib.loads(Path("ComfySocks/Info.plist").read_bytes())
+assert info["CFBundleName"] == "ComfySocks"
+assert info["CFBundleIdentifier"] == "com.binoio.sockystick"
+assert info["SUFeedURL"] == "https://raw.githubusercontent.com/binoio/ComfySocks/main/docs/appcast.xml"
+assert "https://github.com/binoio/ComfySocks/releases/latest" in Path("docs/index.html").read_text()
 
 ET.parse('docs/appcast.xml')
 print('Version, release notes, property lists, asset catalogs, and appcast checks passed')

@@ -1,6 +1,6 @@
 #!/bin/zsh
 #
-# screenshots.sh: capture Sockystick window screenshots into docs/images/.
+# screenshots.sh: capture ComfySocks window screenshots into docs/images/.
 #
 # The app runs with HOME pointed at a throwaway directory, which keeps
 # file-backed state out of the shot. Note this does NOT isolate NSUserDefaults:
@@ -19,8 +19,8 @@
 
 set -euo pipefail
 
-APP_NAME="Sockystick"
-REPO="binoio/sockystick"
+APP_NAME="ComfySocks"
+REPO="binoio/ComfySocks"
 # Some apps refuse to run normally outside /Applications or ~/Applications and
 # put up a modal "Move to Applications?" alert that would land in the shot.
 NEEDS_APPROVED_LOCATION=0
@@ -67,9 +67,14 @@ trap cleanup EXIT
 
 # ---------------------------------------------------------------- resolve app
 if [[ "$USE_LOCAL" -eq 1 ]]; then
-    # build/DerivedData for the Xcode projects, dist/ for the SwiftPM bundles.
-    # `|| true`: either search root may be absent, and pipefail would abort.
-    APP_PATH="$({ find build/DerivedData dist -maxdepth 6 -name "$APP_NAME.app" -type d 2>/dev/null || true; } | head -1)"
+    # Xcode can leave empty .app directories during an interrupted build.
+    APP_PATH=""
+    for dir in dist build/DerivedData/Build/Products/{Debug,Release}; do
+        if [[ -x "$dir/$APP_NAME.app/Contents/MacOS/$APP_NAME" ]]; then
+            APP_PATH="$dir/$APP_NAME.app"
+            break
+        fi
+    done
     if [[ -z "$APP_PATH" ]]; then
         echo "==> No local build found. Build the app first (see Scripts/)." >&2
         exit 1
@@ -140,7 +145,10 @@ swiftc -O -o "$WORK/windowlist" "$HELPER_SRC"
 echo "==> Launching $APP_NAME against a throwaway HOME"
 # `open` (rather than exec'ing the binary) brings the app frontmost, so the
 # capture shows an active window rather than a greyed-out inactive one.
-open -n --env "HOME=$FAKE_HOME" -a "$APP_PATH"
+open -n --env "HOME=$FAKE_HOME" -a "$APP_PATH" --args \
+    -sockystick.proxyHost 127.0.0.1 -sockystick.proxyPort 1080 \
+    -sockystick.proxyUsername "" -sockystick.autoStartProxyOnLaunch NO \
+    -sockystick.useAuthentication NO -sockystick.hideDockIcon NO
 for _ in {1..20}; do
     APP_PID="$(pgrep -f "$APP_PATH/Contents/MacOS/$APP_NAME" | head -1)"
     [[ -n "$APP_PID" ]] && break

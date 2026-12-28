@@ -1,8 +1,10 @@
-# Sockystick
+# ComfySocks
+
+[Download ComfySocks](https://github.com/binoio/ComfySocks/releases/latest) · [Website](https://bino.io/ComfySocks/)
 
 A macOS GUI Dock and Menu Bar app for quickly toggling SOCKS5 proxy configurations on active network interfaces.
 
-![Sockystick Icon](docs/images/icon.svg)
+![ComfySocks Icon](docs/images/icon.svg)
 
 ## Features
 
@@ -46,10 +48,8 @@ GitHub Actions runs the cross-platform repository checks on Linux. Run the nativ
 ## Release Workflow
 
 ```bash
-# Build, sign, notarize, generate Sparkle appcast, and publish release
+# Package the release and update the Sparkle feed
 zsh Scripts/release.sh
 ```
 
-## License
-
-MIT License. Copyright © 2026 Michael Bino.
+See [RELEASE.md](RELEASE.md) for signing prerequisites and publication. ComfySocks keeps the original Sockystick bundle identifier, preferences and Keychain service so existing installations can upgrade in place.
