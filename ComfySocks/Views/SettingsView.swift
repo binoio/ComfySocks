@@ -60,31 +60,7 @@ public struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Section {
-                    ConnectionPicker(model: proxyViewModel)
-                    if proxyViewModel.ssh.enabled {
-                        SSHFields(model: proxyViewModel)
-                    }
-                }
-                if !proxyViewModel.ssh.enabled {
-                    Section("Default Proxy Parameters") {
-                        TextField("Default Host:", text: $proxyViewModel.proxyHost)
-                            .textFieldStyle(.roundedBorder)
-
-                        TextField("Default Port:", text: $proxyViewModel.proxyPortString)
-                            .textFieldStyle(.roundedBorder)
-                    }
-
-                    Section("Proxy Authentication (Keychain Stored)") {
-                        Toggle("Require Authentication", isOn: $proxyViewModel.useAuthentication)
-
-                        TextField("Username:", text: $proxyViewModel.proxyUsername)
-                            .textFieldStyle(.roundedBorder)
-
-                        SecureField("Password (Saved in Keychain):", text: $proxyViewModel.proxyPassword)
-                            .textFieldStyle(.roundedBorder)
-                    }
-                }
+                ConnectionFields(model: proxyViewModel)
             }
             .formStyle(.grouped)
             .padding(10)

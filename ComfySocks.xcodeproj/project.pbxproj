@@ -16,7 +16,7 @@
 		B07 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F07; };
 		B08 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F08; };
 		B09 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F09; };
-		BSSHFields /* SSHFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = FSSHFields; };
+		BSSHFields /* ConnectionFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = FSSHFields; };
 		B10 /* StatusBadgeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F10; };
 		B11 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F11; };
 		B12 /* Sparkle in Frameworks */ = {isa = PBXBuildFile; productRef = P01 /* Sparkle */; };
@@ -68,7 +68,7 @@
 		F07 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		F08 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		F09 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		FSSHFields /* SSHFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SSHFields.swift; sourceTree = "<group>"; };
+		FSSHFields /* ConnectionFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConnectionFields.swift; sourceTree = "<group>"; };
 		F10 /* StatusBadgeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusBadgeView.swift; sourceTree = "<group>"; };
 		F11 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F12 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -187,7 +187,7 @@
 				F07 /* ContentView.swift */,
 				F08 /* MenuBarView.swift */,
 				F09 /* SettingsView.swift */,
-				FSSHFields /* SSHFields.swift */,
+				FSSHFields /* ConnectionFields.swift */,
 				F10 /* StatusBadgeView.swift */,
 				F17 /* LogsView.swift */,
 				F20 /* ProxyQRCodeView.swift */,
@@ -356,7 +356,7 @@
 				B07 /* ContentView.swift in Sources */,
 				B08 /* MenuBarView.swift in Sources */,
 				B09 /* SettingsView.swift in Sources */,
-				BSSHFields /* SSHFields.swift in Sources */,
+				BSSHFields /* ConnectionFields.swift in Sources */,
 				B10 /* StatusBadgeView.swift in Sources */,
 				B13 /* KeychainHelper.swift in Sources */,
 				BSSHTunnel /* SSHTunnel.swift in Sources */,
