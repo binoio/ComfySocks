@@ -18,7 +18,7 @@ A macOS GUI Dock and Menu Bar app for quickly toggling SOCKS5 proxy configuratio
 
 ## Requirements
 
-- macOS 13.0 (Ventura) or later
+- Apple silicon and macOS 13.0 (Ventura) or later for releases starting with 1.2.1. Intel Macs can use [1.2.0](https://github.com/binoio/ComfySocks/releases/tag/v1.2.0).
 - Xcode 15.0+ to build from source
 
 ## SSH tunnel
