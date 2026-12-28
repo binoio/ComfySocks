@@ -6,6 +6,35 @@
         <description>Most recent updates for ComfySocks.</description>
         <language>en</language>
         <item>
+            <title>1.2.1</title>
+            <pubDate>Mon, 28 Dec 2026 15:46:15 -0500</pubDate>
+            <sparkle:version>1.2.1</sparkle:version>
+            <sparkle:shortVersionString>1.2.1</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[<h2>ComfySocks 1.2.1</h2>
+<p>This build requires Apple silicon and macOS 13 or later. Intel Mac users can download <a href="https://github.com/binoio/ComfySocks/releases/tag/v1.2.0">ComfySocks 1.2.0</a>.</p>
+<p>With the proxy off, select <strong>SSH Tunnel</strong> to connect using a private key. Verify the server fingerprint in Terminal first. See the <a href="https://github.com/binoio/ComfySocks/blob/v1.2.1/README.md#ssh-tunnel">SSH setup guide</a>.</p>
+]]></description>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.2.1/ComfySocks-1.2.1.zip" length="3064048" type="application/octet-stream" sparkle:edSignature="axvMdvtjJweWVvwlesL+wvt5m8XiAHFFH0MBejCckJBFPCix0yEiuRrth0ncK7jwkzBhrilLRN6/ZsejWIsIAA=="/>
+        </item>
+        <item>
+            <title>1.2.0</title>
+            <pubDate>Mon, 28 Dec 2026 15:42:36 -0500</pubDate>
+            <sparkle:version>1.2.0</sparkle:version>
+            <sparkle:shortVersionString>1.2.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[<h2>ComfySocks 1.2.0</h2>
+<p>Turn off the proxy and select <strong>SSH Tunnel</strong> to encrypt the connection from your Mac to an SSH server. ComfySocks verifies known hosts and reconnects automatically if SSH exits.</p>
+<ul>
+  <li>Choose a private key or generate an Ed25519 key and copy its public key. Generated keys have no passphrase. For passphrase protection, use an encrypted key with the macOS SSH agent and Keychain.</li>
+  <li>Verify the server fingerprint in Terminal before connecting. See the <a href="https://github.com/binoio/ComfySocks/blob/v1.2.0/README.md#ssh-tunnel">SSH setup guide</a>.</li>
+  <li>Existing SOCKS5 settings and LAN DNS options remain available. QR sharing stays exclusive to SOCKS5.</li>
+</ul>
+]]></description>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.2.0/ComfySocks-1.2.0.zip" length="4109634" type="application/octet-stream" sparkle:edSignature="XoB1lYRTXmU4hbjRLKJEQphKcXpU3kZRxC8vAwaowJZtvPoP/so6k/9NAUNTBU822dxWVpKXlCwRvlfSPrsyCQ=="/>
+        </item>
+        <item>
             <title>1.1.0</title>
             <pubDate>Mon, 28 Dec 2026 10:41:26 -0500</pubDate>
             <sparkle:version>1.1.0</sparkle:version>
