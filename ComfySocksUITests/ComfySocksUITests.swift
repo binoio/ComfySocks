@@ -13,7 +13,10 @@ final class ComfySocksUITests: XCTestCase {
         app = XCUIApplication()
         // Never prompt for real proxy credentials or change system proxies on launch/quit.
         app.launchArguments = ["-isolatedUITest", "-sockystick.hideDockIcon", "NO",
-                               "-sockystick.proxyHost", "example.test", "-sockystick.proxyUsername", ""]
+                               "-sockystick.proxyHost", "example.test", "-sockystick.proxyUsername", "",
+                               "-sockystick.proxyPort", "1080", "-sockystick.useAuthentication", "NO",
+                               "-sockystick.lanDNSServer", "192.0.2.1", "-sockystick.lanDNSDomains", "example.test"]
+        app.launchEnvironment["TEST_SSH_CONFIG"] = "Host homelab office"
         app.launch()
     }
 
@@ -22,7 +25,21 @@ final class ComfySocksUITests: XCTestCase {
         app = nil
     }
 
-    func testSSHModeHidesPasswordAndQR() {
+    private func capture(_ window: XCUIElement, name: String) {
+        let attachment = XCTAttachment(screenshot: window.screenshot())
+        attachment.name = name
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func selectMode(_ name: String, in window: XCUIElement) {
+        let picker = window.popUpButtons["connectionType"]
+        XCTAssertTrue(picker.waitForExistence(timeout: 3))
+        picker.click()
+        app.menuItems[name].firstMatch.click()
+    }
+
+    func testConnectionDropdownAndFields() {
         app.activate()
         let window = app.windows.firstMatch
         // macOS can restore a menu-bar-only session with no main window.
@@ -30,26 +47,57 @@ final class ComfySocksUITests: XCTestCase {
             app.typeKey("n", modifierFlags: .command)
             XCTAssertTrue(window.waitForExistence(timeout: 5))
         }
-        let ssh = window.descendants(matching: .any)["SSH Tunnel"].firstMatch
-        XCTAssertTrue(ssh.waitForExistence(timeout: 5))
-        ssh.click()
+        XCTAssertTrue(window.buttons["showQRCodeButton"].waitForExistence(timeout: 3))
+        XCTAssertEqual(window.secureTextFields.count, 1)
+        let host = window.textFields["Host"]
+        XCTAssertTrue(host.exists)
+        let socksFrame = host.frame
+        // A fixed-width wrapper used to center the menu inside the input column.
+        let picker = window.popUpButtons["connectionType"]
+        XCTAssertEqual(picker.frame.maxX, socksFrame.maxX, accuracy: 6)
+        capture(window, name: "SOCKS5")
+
+        selectMode("SSH Tunnel", in: window)
         XCTAssertTrue(window.buttons["Copy Public Key"].waitForExistence(timeout: 3))
         XCTAssertFalse(window.buttons["showQRCodeButton"].exists)
         XCTAssertEqual(window.secureTextFields.count, 0)
+        XCTAssertEqual(host.frame.width, socksFrame.width, accuracy: 1)
+        XCTAssertEqual(host.frame.minX, socksFrame.minX, accuracy: 1)
+        capture(window, name: "SSH Tunnel")
 
-        window.descendants(matching: .any)["SSH Config"].firstMatch.click()
-        let alias = window.textFields["sshConfigAlias"]
+        selectMode("SSH Config", in: window)
+        let alias = window.comboBoxes["sshConfigAlias"]
         XCTAssertTrue(alias.waitForExistence(timeout: 3))
-        alias.click()
-        alias.typeText("homelab")
-        XCTAssertEqual(alias.value as? String, "homelab")
+        XCTAssertFalse(window.buttons["Choose Host"].exists)
         XCTAssertFalse(window.buttons["Copy Public Key"].exists)
         XCTAssertFalse(window.buttons["showQRCodeButton"].exists)
         XCTAssertEqual(window.secureTextFields.count, 0)
-        let image = window.screenshot()
-        let attachment = XCTAttachment(screenshot: image)
-        attachment.lifetime = .keepAlways
-        add(attachment)
+        alias.click()
+        alias.typeText("custom-host")
+        XCTAssertEqual(alias.value as? String, "custom-host")
+        alias.typeKey("a", modifierFlags: .command)
+        alias.typeKey(.delete, modifierFlags: [])
+        alias.buttons.firstMatch.click()
+        app.typeKey(.downArrow, modifierFlags: [])
+        app.typeKey(.return, modifierFlags: [])
+        XCTAssertEqual(alias.value as? String, "homelab")
+        XCTAssertEqual(picker.frame.maxX, alias.frame.maxX, accuracy: 6)
+        selectMode("SOCKS5", in: window)
+        XCTAssertTrue(window.buttons["showQRCodeButton"].waitForExistence(timeout: 3))
+        selectMode("SSH Config", in: window)
+        XCTAssertTrue(alias.waitForExistence(timeout: 3))
+        XCTAssertEqual(alias.value as? String, "homelab")
+        capture(window, name: "SSH Config")
+
+        app.typeKey(",", modifierFlags: .command)
+        let settings = app.windows.firstMatch
+        XCTAssertTrue(settings.descendants(matching: .any)["General"].firstMatch.waitForExistence(timeout: 3))
+        settings.scrollViews.firstMatch.scroll(byDeltaX: 0, deltaY: -800)
+        let settingsAlias = settings.comboBoxes["sshConfigAlias"]
+        XCTAssertTrue(settingsAlias.waitForExistence(timeout: 3))
+        XCTAssertEqual(settingsAlias.value as? String, "homelab")
+        XCTAssertEqual(settings.popUpButtons["connectionType"].frame.maxX, settingsAlias.frame.maxX, accuracy: 6)
+        capture(settings, name: "Settings")
     }
 
     func testAppLaunchAndWindowElements() throws {
