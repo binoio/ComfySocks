@@ -11,7 +11,18 @@ struct SSHProfile: Codable, Equatable {
   var configAlias: String?
   var useConfig: Bool?
 
-  enum Mode { case socks, manual, config }
+  enum Mode: String, CaseIterable {
+    case socks, manual, config
+
+    var title: String {
+      switch self {
+      case .socks: return "SOCKS5"
+      case .manual: return "SSH Tunnel"
+      case .config: return "SSH Config"
+      }
+    }
+  }
+
   var mode: Mode {
     get { enabled ? (useConfig == true ? .config : .manual) : .socks }
     set {

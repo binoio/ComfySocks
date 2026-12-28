@@ -10,7 +10,7 @@ A macOS GUI Dock and Menu Bar app for quickly toggling SOCKS5 proxy configuratio
 
 - **One-Click Proxy Toggle**: Easily enable or disable SOCKS5 proxy state on active default or selected network interfaces (`Wi-Fi`, `Ethernet`).
 - **Dock & Menu Bar Modes**: Control proxy settings from the status item popover or the main desktop window. A pair of socks means the proxy is reachable. A single sock appears while the proxy is off, being checked or unreachable.
-- **LAN DNS Resolution**: Resolves hostnames on your LAN DNS server (e.g. Pi-hole) before forwarding, so split-horizon names reach LAN vhosts instead of WAN addresses when the remote proxy's resolver disagrees. The LAN DNS server is auto-detected from the system DNS configuration or the DHCP lease. Falls back to remote resolution on failure. Configurable in **Settings → General**.
+- **LAN DNS Resolution**: Resolves hostnames on your LAN DNS server (e.g. Pi-hole) before forwarding, so split-horizon names reach LAN vhosts instead of WAN addresses when the remote proxy's resolver disagrees. The LAN DNS server is auto-detected from the system DNS configuration or the DHCP lease. Falls back to remote resolution on failure. Configurable in **Settings → Network**.
 - **Shadowrocket QR Code**: Show a QR code of the current proxy configuration that Shadowrocket on iOS can scan to add the same SOCKS5 server.
 - **Auto-Detection**: Automatically identifies your active default network device (e.g. `en0`) and maps it to the system network setup service.
 - **Sparkle 2 Updates**: Integrated automatic software updates signed with EdDSA keys.
@@ -21,11 +21,15 @@ A macOS GUI Dock and Menu Bar app for quickly toggling SOCKS5 proxy configuratio
 - Apple silicon and macOS 13.0 (Ventura) or later for releases starting with 1.2.1. Intel Macs can use [1.2.0](https://github.com/binoio/ComfySocks/releases/tag/v1.2.0).
 - Xcode 15.0+ to build from source
 
+## Connection settings
+
+Edit the connection type and its details in the main window. In **Settings → General**, choose **Default connection** to select a mode for the next launch, including automatic connections. **Last used** keeps the previous behavior. Changing the default leaves your current connection alone.
+
 ## SSH tunnel
 
 ### Use an existing SSH alias
 
-If `ssh homelab` works in Terminal, turn off the proxy, choose **SSH Config** in the main window or Settings → General, select or type `homelab`, then click **Connect SSH Tunnel**. The host menu suggests literal `Host` entries from `~/.ssh/config`. Type aliases defined by `Include` files or wildcard rules directly.
+If `ssh homelab` works in Terminal, turn off the proxy, choose **SSH Config** in the main window, select or type `homelab`, then click **Connect SSH Tunnel**. The host menu suggests literal `Host` entries from `~/.ssh/config`. Type aliases defined by `Include` files or wildcard rules directly.
 
 OpenSSH resolves the host, user, port, identity files, agent and jump host. Verify the host fingerprint in Terminal before connecting. The app uses noninteractive public-key authentication and strict host verification. Unlock encrypted keys in an agent the app can access. For a custom agent, configure `IdentityAgent` in the host entry if the socket is available only in your shell.
 
@@ -33,7 +37,7 @@ Use a trusted config. OpenSSH can run local commands through directives such as 
 
 ### Enter server details manually
 
-With the proxy off, choose **SSH Tunnel** in the main window or Settings → General. Enter the actual server hostname, SSH port (usually 22) and account name. The server needs to permit TCP forwarding. No remote SOCKS daemon is required.
+With the proxy off, choose **SSH Tunnel** in the main window. Enter the actual server hostname, SSH port (usually 22) and account name. The server needs to permit TCP forwarding. No remote SOCKS daemon is required.
 
 1. Choose an existing private key. For a passphrase-protected key, unlock it with the macOS SSH agent and Keychain using `ssh-add --apple-use-keychain ~/.ssh/id_ed25519` (substitute your path). Alternatively, **Generate Ed25519** creates a new key without a passphrase in a private directory under `~/.ssh`. Protect that file like a password.
 2. Use **Copy Public Key** with a matching `.pub` file and add the copied line to the remote account’s `~/.ssh/authorized_keys`. Keep the private file on this Mac.

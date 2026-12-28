@@ -22,6 +22,15 @@ public final class ProxyStateViewModel: ObservableObject {
         #endif
     }
 
+    static let defaultModeKey = "sockystick.defaultMode"
+    /// A nil preference restores the last selected profile, as in earlier releases.
+    @Published var defaultMode: SSHProfile.Mode? {
+        didSet {
+            guard !Self.isTestHost || !(proxyManager is NetworkProxyManager) else { return }
+            UserDefaults.standard.set(defaultMode?.rawValue, forKey: Self.defaultModeKey)
+        }
+    }
+
     static let sshKey = "sockystick.sshProfile"
     @Published var ssh = SSHProfile() {
         didSet {
@@ -213,6 +222,8 @@ public final class ProxyStateViewModel: ObservableObject {
         if let data = UserDefaults.standard.data(forKey: Self.sshKey) {
             ssh = (try? JSONDecoder().decode(SSHProfile.self, from: data)) ?? SSHProfile(enabled: true)
         }
+        defaultMode = UserDefaults.standard.string(forKey: Self.defaultModeKey).flatMap(SSHProfile.Mode.init(rawValue:))
+        if let defaultMode { ssh.mode = defaultMode }
         setupPersistenceSubscribers()
         
         refreshStatus()

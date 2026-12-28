@@ -93,7 +93,7 @@ final class ProxyStateViewModelTests: XCTestCase {
     /// Tests run inside the real app host and share its defaults domain; snapshot and restore
     /// every key they touch so running the suite never wipes the user's saved proxy settings.
     static let isolatedDefaultsKeys = [
-        "sockystick.sshProfile", "sockystick.proxyHost", "sockystick.proxyPort", "sockystick.useAuthentication",
+        "sockystick.defaultMode", "sockystick.sshProfile", "sockystick.proxyHost", "sockystick.proxyPort", "sockystick.useAuthentication",
         "sockystick.proxyUsername", "sockystick.proxyPassword", "sockystick.autoStartProxyOnLaunch",
         "sockystick.hideDockIcon", "sockystick.resetSafariNetworkingOnToggle",
         LANDNSSettings.enabledKey, LANDNSSettings.serverKey, LANDNSSettings.domainsKey
@@ -188,6 +188,36 @@ final class ProxyStateViewModelTests: XCTestCase {
         try await waitForSSH()
         XCTAssertFalse(mockManager.socksConfigToReturn.isEnabled)
         XCTAssertFalse(tunnel.running)
+    }
+
+    func testDefaultConnectionAppliesOnNextLaunchOnly() {
+        XCTAssertNil(viewModel.defaultMode)
+        viewModel.ssh.alias = "homelab"
+        viewModel.ssh.host = "manual.example"
+        viewModel.ssh.mode = .manual
+        viewModel.defaultMode = .config
+        XCTAssertEqual(viewModel.ssh.mode, .manual)
+        XCTAssertEqual(mockManager.setProxyStateCalledCount, 0)
+
+        func relaunch() {
+            viewModel = ProxyStateViewModel(proxyManager: mockManager, keychainAccount: "socks5_password_test")
+        }
+        relaunch()
+        XCTAssertEqual(viewModel.ssh.mode, .config)
+        XCTAssertEqual(viewModel.ssh.alias, "homelab")
+        XCTAssertEqual(viewModel.ssh.host, "manual.example")
+        viewModel.ssh.mode = .socks
+        relaunch()
+        XCTAssertEqual(viewModel.ssh.mode, .config)
+
+        viewModel.defaultMode = nil
+        viewModel.ssh.mode = .manual
+        relaunch()
+        XCTAssertNil(viewModel.defaultMode)
+        XCTAssertEqual(viewModel.ssh.mode, .manual)
+        viewModel.defaultMode = .socks
+        relaunch()
+        XCTAssertEqual(viewModel.ssh.mode, .socks)
     }
 
     func testInitialState() {

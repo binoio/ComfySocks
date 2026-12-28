@@ -2,7 +2,6 @@ import SwiftUI
 
 struct ConnectionFields: View {
   @ObservedObject var model: ProxyStateViewModel
-  var showProxyActions = false
   @State private var showingQRCode = false
 
   var body: some View {
@@ -18,20 +17,18 @@ struct ConnectionFields: View {
             .labelsHidden()
             .frame(width: fieldWidth)
         }
-        if showProxyActions {
-          HStack {
-            Button("Use localhost") { model.applyPreset(host: "127.0.0.1", port: 1080) }
-              .help("Set host to 127.0.0.1 and port to 1080")
-            Spacer()
-            Button {
-              showingQRCode = true
-            } label: {
-              Label("QR Code", systemImage: "qrcode")
-            }
-            .help("Import this proxy into Shadowrocket on iOS")
-            .accessibilityIdentifier("showQRCodeButton")
-            .sheet(isPresented: $showingQRCode) { ProxyQRCodeView(config: model.currentConfig) }
+        HStack {
+          Button("Use localhost") { model.applyPreset(host: "127.0.0.1", port: 1080) }
+            .help("Set host to 127.0.0.1 and port to 1080")
+          Spacer()
+          Button {
+            showingQRCode = true
+          } label: {
+            Label("QR Code", systemImage: "qrcode")
           }
+          .help("Import this proxy into Shadowrocket on iOS")
+          .accessibilityIdentifier("showQRCodeButton")
+          .sheet(isPresented: $showingQRCode) { ProxyQRCodeView(config: model.currentConfig) }
         }
       case .manual:
         Group {
@@ -88,9 +85,9 @@ private struct ConnectionPicker: View {
       })
     LabeledContent("Connection type") {
       Picker("Connection type", selection: selection) {
-        Text("SOCKS5").tag(SSHProfile.Mode.socks)
-        Text("SSH Tunnel").tag(SSHProfile.Mode.manual)
-        Text("SSH Config").tag(SSHProfile.Mode.config)
+        ForEach(SSHProfile.Mode.allCases, id: \.self) { mode in
+          Text(mode.title).tag(mode)
+        }
       }
       .pickerStyle(.menu)
       .labelsHidden()

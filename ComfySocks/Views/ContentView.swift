@@ -31,7 +31,7 @@ public struct ContentView: View {
                     .disabled(viewModel.sshLocked)
                 }
 
-                ConnectionFields(model: viewModel, showProxyActions: true)
+                ConnectionFields(model: viewModel)
 
                 // MARK: - Action Row Section
                 Section {
