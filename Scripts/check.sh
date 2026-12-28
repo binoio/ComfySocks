@@ -48,6 +48,11 @@ assert channel.findtext('link') == 'https://bino.io/ComfySocks/appcast.xml'
 # The binary is published before the feed, so validate the advertised version.
 latest = channel.find('item')
 release = latest.findtext('title')
+# Never offer a native-only build to Intel Macs.
+ns = "{http://www.andymatuschak.org/xml-namespaces/sparkle}"
+for item in channel.findall("item"):
+    if tuple(map(int, item.findtext(ns + "version").split("."))) >= (1, 2, 1):
+        assert item.findtext(ns + "hardwareRequirements") == "arm64", "Missing Apple silicon requirement"
 asset = latest.find('enclosure')
 assert asset.get('url') == (
     f'https://github.com/binoio/ComfySocks/releases/download/v{release}/ComfySocks-{release}.zip'
