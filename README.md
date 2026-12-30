@@ -48,7 +48,9 @@ With the proxy off, choose **SSH Tunnel** in the main window. Enter the actual s
 3. Verify the host in Terminal, for example with `ssh -F /dev/null -o IdentitiesOnly=yes -i ~/.ssh/id_ed25519 -p 22 alice@server.example.com`. Substitute your key, port, username and server. Compare the fingerprint with one obtained independently from the administrator before accepting. Exit the session. Manual SSH Tunnel mode requires a matching known host and ignores SSH configuration files.
 4. Select **Connect SSH Tunnel**. The app starts macOS OpenSSH on a random IPv4 loopback port, checks the local SOCKS handshake, then configures the selected network service. LAN DNS settings still apply. QR export is available only in SOCKS5 mode.
 
-Keep ComfySocks open. When your Mac wakes from sleep, ComfySocks reconnects the active SSH Config or SSH Tunnel session. If SSH exits while enabled, the app retries automatically while the service remains enabled. Proxy-aware apps can lose connectivity during recovery. This is not a VPN or a kill switch. Local processes can use the loopback listener. Turn off the proxy before switching profiles or interfaces.
+Keep ComfySocks open. When your Mac wakes from sleep, ComfySocks waits for the selected network service and reconnects the active SSH Config or SSH Tunnel session. If SSH exits while enabled, the app retries automatically while the service remains enabled. Proxy-aware apps can lose connectivity during recovery. This is not a VPN or a kill switch. Local processes can use the loopback listener. Turn off the proxy before switching profiles or interfaces.
+
+After wake, ComfySocks checks forwarding through the configured local proxy by opening a TCP connection to the update host (`raw.githubusercontent.com` on port 443). It sends no HTTP request. If this fails, the badge shows **Proxy Disconnected**. ComfySocks retries the tunnel once after 15 seconds, then rechecks forwarding every 15 seconds until it succeeds or you turn off the proxy. Networks that block the update host can show a disconnected badge even when other destinations work.
 
 ## Developer Workflow
 

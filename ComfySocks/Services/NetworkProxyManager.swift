@@ -10,6 +10,7 @@ public protocol NetworkProxyManagerProtocol {
     func fetchDefaultDevice() -> String?
     func fetchAllInterfaces() -> [NetworkInterface]
     func getSOCKSProxy(for interfaceName: String) -> ProxyConfig
+    func readSOCKSProxy(for interfaceName: String) -> ProxyConfig?
     func setSOCKSProxy(for interfaceName: String, host: String, port: Int, useAuthentication: Bool, username: String, password: String) -> Bool
     func setSOCKSProxyState(for interfaceName: String, enabled: Bool) -> Bool
     func disableHTTPProxies(for interfaceName: String)
@@ -18,18 +19,22 @@ public protocol NetworkProxyManagerProtocol {
     @discardableResult func resetSafariNetworking(synchronous: Bool) -> Int
 }
 
-public extension NetworkProxyManagerProtocol {
-    func disableAllSOCKSProxies() {
+extension NetworkProxyManagerProtocol {
+    public func readSOCKSProxy(for interfaceName: String) -> ProxyConfig? {
+        getSOCKSProxy(for: interfaceName)
+    }
+
+    public func disableAllSOCKSProxies() {
         disableAllSOCKSProxies(priorityInterfaceName: nil)
     }
 
     @discardableResult
-    func resetSafariNetworking() -> Int {
+    public func resetSafariNetworking() -> Int {
         return resetSafariNetworking(synchronous: false)
     }
 
     @discardableResult
-    func resetSafariNetworking(synchronous: Bool) -> Int {
+    public func resetSafariNetworking(synchronous: Bool) -> Int {
         return 0
     }
 }
@@ -198,10 +203,19 @@ public class NetworkProxyManager: NetworkProxyManagerProtocol {
     // MARK: - Proxy Status & Configuration
 
     public func getSOCKSProxy(for interfaceName: String) -> ProxyConfig {
+        readSOCKSProxy(for: interfaceName) ?? ProxyConfig()
+    }
+
+    // A failed query during wake is not evidence that the user disabled the proxy.
+    public func readSOCKSProxy(for interfaceName: String) -> ProxyConfig? {
         let result = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-getsocksfirewallproxy", interfaceName])
-        guard result.exitCode == 0 else {
+        let hasState = result.stdout.split(whereSeparator: { $0.isNewline }).contains {
+            ["enabled: yes", "enabled: no", "enabled: 1", "enabled: 0"].contains(
+                $0.trimmingCharacters(in: .whitespaces).lowercased())
+        }
+        guard result.exitCode == 0, hasState else {
             LogStore.log(level: .error, category: "Proxy", message: "Failed to get SOCKS proxy status for \(interfaceName)")
-            return ProxyConfig()
+            return nil
         }
         return parseSOCKSProxyOutput(result.stdout)
     }
