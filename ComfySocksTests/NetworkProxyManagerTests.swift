@@ -49,6 +49,27 @@ final class NetworkProxyManagerTests: XCTestCase {
         XCTAssertEqual(interfaces.first?.device, "en0")
     }
 
+    // Only an explicit off state should end automatic recovery during a network change.
+    func testReadSOCKSProxyDistinguishesUnavailableFromDisabled() {
+        final class Stub: NetworkProxyManager {
+            var output = ""
+            var code: Int32 = 0
+            override func runCommand(executablePath: String, arguments: [String]) -> (
+                stdout: String, stderr: String, exitCode: Int32
+            ) {
+                (output, "", code)
+            }
+        }
+        let stub = Stub()
+        XCTAssertNil(stub.readSOCKSProxy(for: "Wi-Fi"))
+        stub.output = "Enabled: Unknown"
+        XCTAssertNil(stub.readSOCKSProxy(for: "Wi-Fi"))
+        stub.output = "Enabled: No"
+        XCTAssertEqual(stub.readSOCKSProxy(for: "Wi-Fi")?.isEnabled, false)
+        stub.code = 1
+        XCTAssertNil(stub.readSOCKSProxy(for: "Wi-Fi"))
+    }
+
     func testParseSOCKSProxyOutputEnabled() {
         let sampleOutput = """
         Enabled: Yes

@@ -12,6 +12,7 @@ public struct StatusBadgeView: View {
         switch status {
         case .disabled: return .gray
         case .checking, .failed: return .orange
+        case .disconnected: return .red
         case .reachable: return .green
         }
     }

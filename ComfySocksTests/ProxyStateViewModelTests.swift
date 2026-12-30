@@ -18,6 +18,11 @@ final class MockNetworkProxyManager: NetworkProxyManagerProtocol {
     var toggleCalledCount = 0
     var setProxyStateCalledCount = 0
     var failEnable = false
+    var failRead = false
+    var bridgePort: Int?
+    func readSOCKSProxy(for interfaceName: String) -> ProxyConfig? {
+        failRead ? nil : socksConfigToReturn
+    }
     var lastAuthUsed = false
     var lastUsername = ""
     var lastPassword = ""
@@ -36,7 +41,7 @@ final class MockNetworkProxyManager: NetworkProxyManagerProtocol {
 
     func setSOCKSProxy(for interfaceName: String, host: String, port: Int, useAuthentication: Bool, username: String, password: String) -> Bool {
         socksConfigToReturn.host = host
-        socksConfigToReturn.port = port
+        socksConfigToReturn.port = bridgePort ?? port
         socksConfigToReturn.isAuthenticated = useAuthentication
         socksConfigToReturn.username = username
         socksConfigToReturn.password = password
@@ -110,6 +115,7 @@ final class ProxyStateViewModelTests: XCTestCase {
         KeychainHelper.shared.deletePassword(forAccount: "socks5_password_test")
         mockManager = MockNetworkProxyManager()
         viewModel = ProxyStateViewModel(proxyManager: mockManager, keychainAccount: "socks5_password_test")
+        viewModel.probe = { _, _ in nil }
         viewModel.useAuthentication = false
         viewModel.proxyUsername = ""
         viewModel.proxyPassword = ""
@@ -202,13 +208,140 @@ final class ProxyStateViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isProxyEnabled)
     }
 
-    private func simulateWake() async throws {
+    // A different service can be listed before Wi-Fi returns. Never transfer or forget the tunnel.
+    func testWakeWaitsForOriginalServiceAndShowsDisconnected() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.mode = .config
+        viewModel.ssh.alias = "homelab"
+        viewModel.toggleProxy()
+        try await waitForSSH()
+
+        let wifi = mockManager.interfacesToReturn.removeFirst()
+        try await simulateWake()
+        XCTAssertTrue(viewModel.sshLocked)
+        XCTAssertEqual(viewModel.connectionStatus.label, "Proxy Disconnected")
+        XCTAssertTrue(viewModel.displayedStatusMessage.contains("disconnected"))
+        XCTAssertEqual(tunnel.starts, 1)
+
+        mockManager.interfacesToReturn.append(wifi)
+        viewModel.refreshStatus(silent: true)
+        try await waitForSSH()
+        XCTAssertEqual(viewModel.activeInterface?.name, wifi.name)
+        XCTAssertEqual(tunnel.starts, 2)
+        XCTAssertEqual(mockManager.resetSafariCalledCount, 2)
+    }
+
+    func testWakeReadFailureRetainsOwnershipUntilForwardingSucceeds() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.mode = .config
+        viewModel.ssh.alias = "homelab"
+        viewModel.resetSafariNetworkingOnToggle = false
+        viewModel.toggleProxy()
+        try await waitForSSH()
+
+        mockManager.failRead = true
+        try await simulateWake()
+        XCTAssertTrue(viewModel.sshLocked)
+        XCTAssertEqual(viewModel.connectionStatus.label, "Proxy Disconnected")
+        mockManager.failRead = false
+        viewModel.probe = { config, verify in
+            XCTAssertTrue(verify)
+            XCTAssertEqual(config.port, 54002)
+            return "Forwarding rejected"
+        }
+        viewModel.refreshStatus(silent: true)
+        try await waitForSSH()
+        XCTAssertEqual(viewModel.connectionStatus.label, "Proxy Disconnected")
+        XCTAssertTrue(viewModel.displayedStatusMessage.contains("disconnected"))
+        XCTAssertFalse(tunnel.running)
+        XCTAssertTrue(viewModel.sshLocked)
+        XCTAssertEqual(mockManager.resetSafariCalledCount, 0)
+        viewModel.refreshStatus(silent: true)
+        XCTAssertFalse(viewModel.sshBusy)
+
+        viewModel.probe = { _, verify in
+            XCTAssertTrue(verify)
+            return nil
+        }
+        let retry = Date().addingTimeInterval(16)
+        viewModel.now = { retry }
+        viewModel.refreshStatus(silent: true)
+        try await waitForSSH()
+        XCTAssertEqual(viewModel.connectionStatus, .reachable)
+        XCTAssertEqual(tunnel.starts, 3)
+    }
+
+    func testWakeVerifiesBridgeAndBoundsRestartsWhenDestinationBlocked() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.mode = .config
+        viewModel.ssh.alias = "homelab"
+        viewModel.lanDNSEnabled = true
+        mockManager.bridgePort = 10800
+        viewModel.toggleProxy()
+        try await waitForSSH()
+
+        var attempts = 0
+        viewModel.probe = { config, verify in
+            XCTAssertTrue(verify)
+            XCTAssertEqual(config.port, 10800)
+            attempts += 1
+            return attempts < 3 ? "Blocked" : nil
+        }
+        try await simulateWake()
+        let firstRetry = Date().addingTimeInterval(16)
+        viewModel.now = { firstRetry }
+        viewModel.refreshStatus(silent: true)
+        try await waitForSSH()
+        XCTAssertEqual(attempts, 2)
+        XCTAssertTrue(tunnel.running)
+        XCTAssertEqual(viewModel.connectionStatus.label, "Proxy Disconnected")
+
+        viewModel.now = { firstRetry.addingTimeInterval(16) }
+        viewModel.refreshStatus(silent: true)
+        for _ in 0..<100 where attempts < 3 { await Task.yield() }
+        XCTAssertEqual(attempts, 3)
+        XCTAssertEqual(tunnel.starts, 3)
+        XCTAssertEqual(viewModel.connectionStatus, .reachable)
+    }
+
+    // A late success from the previous port must never turn a stopped proxy green.
+    func testStopDuringWakeVerificationIgnoresLateSuccess() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.mode = .config
+        viewModel.ssh.alias = "homelab"
+        viewModel.toggleProxy()
+        try await waitForSSH()
+
+        let started = expectation(description: "Wake probe started")
+        var pending: CheckedContinuation<String?, Never>?
+        viewModel.probe = { _, verify in
+            XCTAssertTrue(verify)
+            return await withCheckedContinuation {
+                pending = $0
+                started.fulfill()
+            }
+        }
+        try await simulateWake(waitForProbe: false)
+        await fulfillment(of: [started], timeout: 2)
+        XCTAssertEqual(viewModel.connectionStatus, .checking)
+        viewModel.toggleProxy()
+        try XCTUnwrap(pending).resume(returning: nil)
+        await Task.yield()
+        XCTAssertEqual(viewModel.connectionStatus, .disabled)
+        XCTAssertFalse(tunnel.running)
+    }
+
+    private func simulateWake(waitForProbe: Bool = true) async throws {
         NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
         // Drain the main queue so the wake subscriber has run before checking sshBusy.
         await withCheckedContinuation { continuation in
             DispatchQueue.main.async { continuation.resume() }
         }
-        try await waitForSSH()
+        try await waitForSSH(waitForProbe: waitForProbe)
     }
 
     func testSSHFailureAndCancellationLeaveProxyOff() async throws {
@@ -228,8 +361,10 @@ final class ProxyStateViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isProxyEnabled)
     }
 
-    private func waitForSSH() async throws {
-        for _ in 0..<100 where viewModel.sshBusy {
+    private func waitForSSH(waitForProbe: Bool = true) async throws {
+        // The forwarding probe runs in its own task after SSH startup completes.
+        for _ in 0..<100 {
+            if !viewModel.sshBusy && (!waitForProbe || viewModel.connectionStatus != .checking) { break }
             try await Task.sleep(nanoseconds: 10_000_000)
         }
         XCTAssertFalse(viewModel.sshBusy)

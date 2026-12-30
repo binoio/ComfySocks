@@ -616,7 +616,7 @@ final class SOCKS5Probe: @unchecked Sendable {
         self.continuation = continuation
     }
 
-    static func check(_ config: ProxyConfig) async -> String? {
+    static func check(_ config: ProxyConfig, verifyForwarding: Bool = false) async -> String? {
         guard !config.host.isEmpty, let port = UInt16(exactly: config.port),
               let endpointPort = NWEndpoint.Port(rawValue: port), port != 0 else {
             return "Invalid SOCKS5 host or port"
@@ -641,11 +641,11 @@ final class SOCKS5Probe: @unchecked Sendable {
 
         return await withCheckedContinuation { continuation in
             let probe = SOCKS5Probe(config: config, port: endpointPort, continuation: continuation)
-            probe.start(authRequest: authRequest)
+            probe.start(authRequest: authRequest, verifyForwarding: verifyForwarding)
         }
     }
 
-    private func start(authRequest: Data?) {
+    private func start(authRequest: Data?, verifyForwarding: Bool) {
         let greeting = authRequest == nil ? Data([0x05, 0x01, 0x00]) : Data([0x05, 0x02, 0x00, 0x02])
         connection.stateUpdateHandler = { [weak self] state in
             guard let self else { return }
@@ -653,7 +653,7 @@ final class SOCKS5Probe: @unchecked Sendable {
             case .ready:
                 self.exchange(greeting) { response in
                     if response == Data([0x05, 0x00]) {
-                        self.finish(nil)
+                        self.finishHandshake(verifyForwarding)
                         return
                     }
                     guard response == Data([0x05, 0x02]), let authRequest else {
@@ -661,7 +661,11 @@ final class SOCKS5Probe: @unchecked Sendable {
                         return
                     }
                     self.exchange(authRequest) { response in
-                        self.finish(response == Data([0x01, 0x00]) ? nil : "SOCKS5 authentication failed at \(self.endpoint)")
+                        guard response == Data([0x01, 0x00]) else {
+                            self.finish("SOCKS5 authentication failed at \(self.endpoint)")
+                            return
+                        }
+                        self.finishHandshake(verifyForwarding)
                     }
                 }
             case .failed:
@@ -676,20 +680,52 @@ final class SOCKS5Probe: @unchecked Sendable {
         connection.start(queue: queue)
     }
 
-    private func exchange(_ request: Data, completion: @escaping (Data) -> Void) {
-        connection.send(content: request, completion: .contentProcessed { error in
-            guard error == nil else {
-                self.finish("Could not communicate with \(self.endpoint)")
-                return
+    private func finishHandshake(_ verifyForwarding: Bool) {
+        guard verifyForwarding else { return finish(nil) }
+        // OpenSSH answers the greeting locally. CONNECT requires a remote channel.
+        // Use the update host through SOCKS only, without sending any application data.
+        let host = Data("raw.githubusercontent.com".utf8)
+        var request = Data([5, 1, 0, 3, UInt8(host.count)])
+        request.append(host)
+        request.append(contentsOf: [0x01, 0xbb])  // TCP 443
+        exchange(request, count: 4) { header in
+            guard header.prefix(3) == Data([5, 0, 0]) else {
+                return self.finish("SOCKS5 forwarding failed")
             }
-            self.connection.receive(minimumIncompleteLength: 2, maximumLength: 2) { data, _, _, error in
-                guard error == nil, let data, data.count == 2 else {
-                    self.finish("Incomplete SOCKS5 response from \(self.endpoint)")
+            // Require the complete bound address and port, including fragmented replies.
+            switch header[3] {
+            case 1: self.receive(6) { _ in self.finish(nil) }
+            case 4: self.receive(18) { _ in self.finish(nil) }
+            case 3:
+                self.receive(1) { length in
+                    guard length[0] > 0 else { return self.finish("Invalid SOCKS5 address") }
+                    self.receive(Int(length[0]) + 2) { _ in self.finish(nil) }
+                }
+            default: self.finish("Invalid SOCKS5 address")
+            }
+        }
+    }
+
+    private func exchange(_ request: Data, count: Int = 2, completion: @escaping (Data) -> Void) {
+        connection.send(
+            content: request,
+            completion: .contentProcessed { error in
+                guard error == nil else {
+                    self.finish("Could not communicate with \(self.endpoint)")
                     return
                 }
-                completion(data)
+                self.receive(count, completion: completion)
+            })
+    }
+
+    private func receive(_ count: Int, completion: @escaping (Data) -> Void) {
+        connection.receive(minimumIncompleteLength: count, maximumLength: count) { data, _, _, error in
+            guard error == nil, let data, data.count == count else {
+                self.finish("Incomplete SOCKS5 response from \(self.endpoint)")
+                return
             }
-        })
+            completion(data)
+        }
     }
 
     private func finish(_ error: String?) {

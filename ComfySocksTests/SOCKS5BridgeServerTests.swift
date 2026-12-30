@@ -37,6 +37,47 @@ final class SOCKS5BridgeServerTests: XCTestCase {
         XCTAssertNil(error)
     }
 
+    // A greeting can succeed on a stale SSH listener even though CONNECT fails.
+    func testWakeProbeRequiresCompleteSuccessfulForward() async throws {
+        for reply: [UInt8] in [[5, 5, 0, 1, 0, 0, 0, 0, 0, 0], [5, 0, 0, 1], [5, 0, 0, 1, 0, 0, 0, 0, 0, 0]] {
+            let parameters = NWParameters.tcp
+            parameters.requiredInterfaceType = .loopback
+            let listener = try NWListener(using: parameters, on: .any)
+            defer { listener.cancel() }
+            let queue = DispatchQueue(label: "test.forward")
+            let ready = expectation(description: "SOCKS listener ready")
+            listener.stateUpdateHandler = { state in
+                if case .ready = state { ready.fulfill() }
+            }
+            listener.newConnectionHandler = { connection in
+                connection.start(queue: queue)
+                connection.receive(minimumIncompleteLength: 3, maximumLength: 3) { greeting, _, _, _ in
+                    XCTAssertEqual(greeting, Data([5, 1, 0]))
+                    connection.send(
+                        content: Data([5, 0]),
+                        completion: .contentProcessed { _ in
+                            let host = Array("raw.githubusercontent.com".utf8)
+                            let request = Data([5, 1, 0, 3, UInt8(host.count)] + host + [1, 187])
+                            connection.receive(minimumIncompleteLength: request.count, maximumLength: request.count) {
+                                data, _, _, _ in
+                                XCTAssertEqual(data, request)
+                                connection.send(
+                                    content: Data(reply),
+                                    completion: .contentProcessed { _ in
+                                        connection.cancel()
+                                    })
+                            }
+                        })
+                }
+            }
+            listener.start(queue: queue)
+            await fulfillment(of: [ready], timeout: 3)
+            let config = ProxyConfig(port: Int(try XCTUnwrap(listener.port).rawValue))
+            let error = await SOCKS5Probe.check(config, verifyForwarding: true)
+            XCTAssertEqual(error == nil, reply[1] == 0 && reply.count == 10)
+        }
+    }
+
     override func tearDown() {
         super.tearDown()
     }
