@@ -233,6 +233,18 @@ public final class ProxyStateViewModel: ObservableObject {
         defaultMode = UserDefaults.standard.string(forKey: Self.defaultModeKey).flatMap(SSHProfile.Mode.init(rawValue:))
         if let defaultMode { ssh.mode = defaultMode }
         setupPersistenceSubscribers()
+
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didWakeNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self, self.ssh.enabled, self.sshInterface != nil, !self.sshBusy else { return }
+                // A local SOCKS handshake can succeed after sleep even if the SSH transport died.
+                // Keep ownership so refresh can check the service and retry as networking returns.
+                self.tunnel.stop()
+                self.retryAfter = .distantPast
+                self.refreshStatus(silent: true)
+            }
+            .store(in: &cancellables)
         
         refreshStatus()
         applyDockIconVisibility()

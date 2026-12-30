@@ -154,6 +154,63 @@ final class ProxyStateViewModelTests: XCTestCase {
         XCTAssertFalse(viewModel.isProxyEnabled)
     }
 
+    // The SSH process can survive sleep even when the remote session is dead.
+    func testWakeReplacesRunningSSHConfigTunnelAndRespectsStop() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.mode = .config
+        viewModel.ssh.alias = "homelab"
+        viewModel.toggleProxy()
+        try await waitForSSH()
+        XCTAssertTrue(tunnel.running)
+
+        try await simulateWake()
+        XCTAssertEqual(tunnel.starts, 2)
+        XCTAssertEqual(mockManager.socksConfigToReturn.port, 54002)
+        XCTAssertTrue(viewModel.isProxyEnabled)
+
+        viewModel.toggleProxy()
+        try await simulateWake()
+        XCTAssertEqual(tunnel.starts, 2)
+        XCTAssertFalse(viewModel.isProxyEnabled)
+    }
+
+    func testWakeRetriesWhenInterfacesReturn() async throws {
+        let tunnel = MockTunnel()
+        viewModel.tunnel = tunnel
+        viewModel.ssh.mode = .config
+        viewModel.ssh.alias = "homelab"
+        viewModel.toggleProxy()
+        try await waitForSSH()
+
+        let interfaces = mockManager.interfacesToReturn
+        mockManager.interfacesToReturn = []
+        try await simulateWake()
+        XCTAssertFalse(tunnel.running)
+        XCTAssertEqual(tunnel.starts, 1)
+
+        mockManager.interfacesToReturn = interfaces
+        viewModel.refreshStatus(silent: true)
+        try await waitForSSH()
+        XCTAssertEqual(tunnel.starts, 2)
+        XCTAssertTrue(viewModel.isProxyEnabled)
+
+        mockManager.socksConfigToReturn.isEnabled = false
+        try await simulateWake()
+        XCTAssertFalse(tunnel.running)
+        XCTAssertFalse(viewModel.sshLocked)
+        XCTAssertFalse(viewModel.isProxyEnabled)
+    }
+
+    private func simulateWake() async throws {
+        NSWorkspace.shared.notificationCenter.post(name: NSWorkspace.didWakeNotification, object: NSWorkspace.shared)
+        // Drain the main queue so the wake subscriber has run before checking sshBusy.
+        await withCheckedContinuation { continuation in
+            DispatchQueue.main.async { continuation.resume() }
+        }
+        try await waitForSSH()
+    }
+
     func testSSHFailureAndCancellationLeaveProxyOff() async throws {
         let tunnel = MockTunnel()
         viewModel.tunnel = tunnel
