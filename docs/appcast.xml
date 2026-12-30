@@ -6,6 +6,20 @@
         <description>Most recent updates for ComfySocks.</description>
         <language>en</language>
         <item>
+            <title>1.5.2</title>
+            <pubDate>Wed, 30 Dec 2026 11:20:16 -0500</pubDate>
+            <sparkle:version>1.5.2</sparkle:version>
+            <sparkle:shortVersionString>1.5.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:hardwareRequirements>arm64</sparkle:hardwareRequirements>
+            <description><![CDATA[<h2>ComfySocks 1.5.2</h2>
+<p>ComfySocks now waits for the selected network service to return and verifies that SSH Config and SSH Tunnel connections can forward traffic after wake. If the check fails, a red <strong>Proxy Disconnected</strong> badge appears and ComfySocks retries automatically.</p>
+<p>The check opens a TCP connection through the proxy to the update host, <code>raw.githubusercontent.com</code>, on port 443. It sends no HTTP request. If your network blocks that host, the badge may show a disconnection even when other destinations work.</p>
+<p>Requires Apple silicon and macOS 13 or later. Intel Macs can use <a href="https://github.com/binoio/ComfySocks/releases/tag/v1.2.0">ComfySocks 1.2.0</a>.</p>
+]]></description>
+            <enclosure url="https://github.com/binoio/ComfySocks/releases/download/v1.5.2/ComfySocks-1.5.2.zip" length="3113608" type="application/octet-stream" sparkle:edSignature="Z1GocJih07qvR5r6fGkG61sR7b+o67F2X+tdovrsNZu/F9kRcYOQDQv2R5OuLeqOLcJ5yqORDR6VOE29QgDtDg=="/>
+        </item>
+        <item>
             <title>1.5.1</title>
             <pubDate>Tue, 29 Dec 2026 22:32:06 -0500</pubDate>
             <sparkle:version>1.5.1</sparkle:version>
