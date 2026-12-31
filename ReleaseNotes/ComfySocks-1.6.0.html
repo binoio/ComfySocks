@@ -1,0 +1,4 @@
+<h2>ComfySocks 1.6.0</h2>
+<p>ComfySocks now includes a <strong>Domain Routing</strong> section in <strong>Settings &rarr; Network</strong> with an <strong>Only proxy matching domains</strong> toggle and a configurable domain list (for example, <code>*.binolabs.com</code>).</p>
+<p>When enabled, ComfySocks serves a local macOS Auto Proxy (PAC) script over loopback (<code>127.0.0.1:10801</code>) so only matching domains and their subdomains route through your SOCKS5 proxy or SSH tunnel, while all other traffic goes direct with zero proxy overhead. Existing authentication bridges, LAN DNS split-horizon resolution, and third-party corporate PAC files continue to work cleanly.</p>
+<p>Requires Apple silicon and macOS 13 or later. Intel Macs can use <a href="https://github.com/binoio/ComfySocks/releases/tag/v1.2.0">ComfySocks 1.2.0</a>.</p>
