@@ -217,7 +217,51 @@ public class NetworkProxyManager: NetworkProxyManagerProtocol {
             LogStore.log(level: .error, category: "Proxy", message: "Failed to get SOCKS proxy status for \(interfaceName)")
             return nil
         }
-        return parseSOCKSProxyOutput(result.stdout)
+        let socksConfig = parseSOCKSProxyOutput(result.stdout)
+        if socksConfig.isEnabled {
+            return socksConfig
+        }
+        // In domain-only PAC mode, global SOCKS5 is off while Auto Proxy points at ComfySocks's loopback PAC URL.
+        if let auto = readAutoProxy(for: interfaceName),
+           auto.enabled,
+           auto.url.hasPrefix(PACServer.urlPrefix) {
+            let host = PACServer.shared.currentTargetHost.isEmpty ? "127.0.0.1" : PACServer.shared.currentTargetHost
+            let port = PACServer.shared.currentTargetPort
+            return ProxyConfig(host: host, port: port, isEnabled: true)
+        }
+        return socksConfig
+    }
+
+    public func readAutoProxy(for interfaceName: String) -> (enabled: Bool, url: String)? {
+        let result = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-getautoproxyurl", interfaceName])
+        guard result.exitCode == 0 else { return nil }
+        return parseAutoProxyOutput(result.stdout)
+    }
+
+    public func parseAutoProxyOutput(_ output: String) -> (enabled: Bool, url: String) {
+        var enabled = false
+        var url = ""
+        for line in output.components(separatedBy: .newlines) {
+            let parts = line.components(separatedBy: ":")
+            guard parts.count >= 2 else { continue }
+            let key = parts[0].trimmingCharacters(in: .whitespaces)
+            let value = parts[1...].joined(separator: ":").trimmingCharacters(in: .whitespaces)
+            switch key {
+            case "Enabled":
+                enabled = (value.lowercased() == "yes" || value == "1")
+            case "URL":
+                url = (value == "(null)") ? "" : value
+            default:
+                break
+            }
+        }
+        return (enabled, url)
+    }
+
+    private func disableComfySocksAutoProxyIfNeeded(for interfaceName: String) {
+        if PACServer.shared.isRunning || readAutoProxy(for: interfaceName)?.url.hasPrefix(PACServer.urlPrefix) == true {
+            _ = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setautoproxystate", interfaceName, "off"])
+        }
     }
 
     public func parseSOCKSProxyOutput(_ output: String) -> ProxyConfig {
@@ -326,6 +370,48 @@ public class NetworkProxyManager: NetworkProxyManagerProtocol {
             _ = KeychainHelper.shared.deleteSOCKSCredentials(host: host, port: port)
         }
 
+        let routing = ProxyRoutingSettings.load()
+        if routing.isActive {
+            do {
+                let pacURL = try PACServer.shared.start(
+                    proxyHost: targetHost,
+                    proxyPort: targetPort,
+                    domains: routing.normalizedDomains
+                )
+                // Disable global SOCKS5 so non-matching domains bypass the proxy and go DIRECT.
+                _ = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setsocksfirewallproxystate", interfaceName, "off"])
+                let urlResult = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setautoproxyurl", interfaceName, pacURL])
+                let stateResult = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setautoproxystate", interfaceName, "on"])
+                let success = (urlResult.exitCode == 0 && stateResult.exitCode == 0)
+                if success {
+                    LogStore.log(
+                        level: .success,
+                        category: "Proxy",
+                        message: "Domain-only PAC proxy configured for \(interfaceName) (\(routing.normalizedDomains.joined(separator: ", ")))"
+                    )
+                } else {
+                    LogStore.log(
+                        level: .error,
+                        category: "Proxy",
+                        message: "Failed setting Auto Proxy (PAC) for \(interfaceName)",
+                        details: urlResult.stderr + "\n" + stateResult.stderr
+                    )
+                }
+                return success
+            } catch {
+                LogStore.log(
+                    level: .error,
+                    category: "Proxy",
+                    message: "Failed to start local PAC server; falling back to global SOCKS5",
+                    details: error.localizedDescription
+                )
+                PACServer.shared.stop()
+            }
+        } else {
+            disableComfySocksAutoProxyIfNeeded(for: interfaceName)
+            PACServer.shared.stop()
+        }
+
         // Configure SOCKS5 firewall proxy server in networksetup
         let args = ["-setsocksfirewallproxy", interfaceName, targetHost, String(targetPort)]
         let result = runCommand(executablePath: "/usr/sbin/networksetup", arguments: args)
@@ -350,20 +436,31 @@ public class NetworkProxyManager: NetworkProxyManagerProtocol {
         // Always ensure HTTP/HTTPS web proxies are disabled when managing SOCKS5
         disableHTTPProxies(for: interfaceName)
 
-        let result = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setsocksfirewallproxystate", interfaceName, stateStr])
-        let success = (result.exitCode == 0)
+        let success: Bool
+        if enabled && ProxyRoutingSettings.load().isActive && PACServer.shared.isRunning {
+            _ = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setsocksfirewallproxystate", interfaceName, "off"])
+            let pacResult = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setautoproxystate", interfaceName, "on"])
+            success = (pacResult.exitCode == 0)
+        } else {
+            let result = runCommand(executablePath: "/usr/sbin/networksetup", arguments: ["-setsocksfirewallproxystate", interfaceName, stateStr])
+            if !enabled {
+                disableComfySocksAutoProxyIfNeeded(for: interfaceName)
+            }
+            success = (result.exitCode == 0)
+        }
 
-        // Stop the local auth bridge AFTER disabling the system proxy so apps don't
-        // hit a dead 127.0.0.1:10800 listener during the networksetup transition,
+        // Stop the local auth bridge and PAC server AFTER disabling the system proxy so apps don't
+        // hit a dead loopback listener during the networksetup transition,
         // while still forcefully closing any lingering bridged connections.
         if !enabled {
             SOCKS5BridgeServer.shared.stop()
+            PACServer.shared.stop()
         }
 
         if success {
             LogStore.log(level: .success, category: "Proxy", message: "SOCKS5 proxy state on \(interfaceName) turned \(stateStr.uppercased())")
         } else {
-            LogStore.log(level: .error, category: "Proxy", message: "Failed to turn SOCKS5 proxy state \(stateStr) for \(interfaceName)", details: result.stderr)
+            LogStore.log(level: .error, category: "Proxy", message: "Failed to turn SOCKS5 proxy state \(stateStr) for \(interfaceName)")
         }
         return success
     }
@@ -436,6 +533,7 @@ public class NetworkProxyManager: NetworkProxyManagerProtocol {
             }
         }
         SOCKS5BridgeServer.shared.stop()
+        PACServer.shared.stop()
     }
 
     // MARK: - Safari Networking Pool Reset

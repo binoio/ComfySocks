@@ -123,6 +123,35 @@ public final class ProxyStateViewModel: ObservableObject {
         setProxyState(true)
     }
 
+    /// Route only matching domains through the proxy via a local PAC script; all other traffic goes DIRECT.
+    @Published public var onlyProxyMatchingDomains: Bool = ProxyRoutingSettings.load().isEnabled {
+        didSet {
+            guard onlyProxyMatchingDomains != oldValue else { return }
+            guard !Self.isTestHost || !(proxyManager is NetworkProxyManager) else { return }
+            UserDefaults.standard.set(onlyProxyMatchingDomains, forKey: ProxyRoutingSettings.enabledKey)
+            LogStore.log(level: .info, category: "Settings", message: "Only proxy matching domains changed to \(onlyProxyMatchingDomains)")
+            applyRoutingSettings()
+        }
+    }
+
+    /// Comma/space-separated domains to route through the proxy when `onlyProxyMatchingDomains` is on (e.g. `*.binolabs.com`).
+    @Published public var matchingDomains: String = ProxyRoutingSettings.load().domains {
+        didSet {
+            guard !Self.isTestHost || !(proxyManager is NetworkProxyManager) else { return }
+            UserDefaults.standard.set(matchingDomains, forKey: ProxyRoutingSettings.domainsKey)
+        }
+    }
+
+    public var isDomainRoutingActive: Bool {
+        ProxyRoutingSettings(isEnabled: onlyProxyMatchingDomains, domains: matchingDomains).isActive
+    }
+
+    /// Re-applies system proxy settings (PAC vs global SOCKS5) when the proxy is currently on.
+    public func applyRoutingSettings() {
+        guard isProxyEnabled, !ssh.enabled || sshLocked else { return }
+        setProxyState(true)
+    }
+
     @Published public var launchAtLogin: Bool = false {
         didSet {
             guard launchAtLogin != (SMAppService.mainApp.status == .enabled) else { return }
@@ -420,15 +449,16 @@ public final class ProxyStateViewModel: ObservableObject {
             }
             checkConnection(currentProxy, force: !silent)
 
+            let scopeSuffix = isDomainRoutingActive ? " (matching domains only)" : ""
             if currentProxy.isEnabled, sshInterface != nil {
                 if connectionStatus == .reachable {
-                    statusMessage = "SSH tunnel connected on \(currentIface.name)"
+                    statusMessage = "SSH tunnel connected on \(currentIface.name)\(scopeSuffix)"
                 } else {
                     statusMessage = connectionStatus.label
                 }
             } else if currentProxy.isEnabled {
                 let authStr = !ssh.enabled && useAuthentication ? " (Auth: \(proxyUsername))" : ""
-                statusMessage = "SOCKS5 Proxy ENABLED on \(currentIface.name)\(authStr)"
+                statusMessage = "SOCKS5 Proxy ENABLED on \(currentIface.name)\(authStr)\(scopeSuffix)"
             } else {
                 statusMessage = "SOCKS5 Proxy Disabled on \(currentIface.name)"
             }

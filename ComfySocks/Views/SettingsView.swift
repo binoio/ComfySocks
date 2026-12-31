@@ -64,6 +64,25 @@ public struct SettingsView: View {
 
             // MARK: - Network Tab
             Form {
+                Section("Domain Routing") {
+                    Toggle("Only proxy matching domains", isOn: $proxyViewModel.onlyProxyMatchingDomains)
+                        .accessibilityIdentifier("onlyProxyMatchingDomains")
+                    TextField("Domains", text: $proxyViewModel.matchingDomains, prompt: Text("e.g. *.binolabs.com"))
+                        .accessibilityIdentifier("matchingDomains")
+                        .textFieldStyle(.roundedBorder)
+                        .disabled(!proxyViewModel.onlyProxyMatchingDomains)
+                        .onSubmit { proxyViewModel.applyRoutingSettings() }
+                    if proxyViewModel.onlyProxyMatchingDomains && !proxyViewModel.isDomainRoutingActive {
+                        Text("Enter at least one valid domain (e.g. *.binolabs.com) and press Return to activate domain-only routing.")
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                    } else {
+                        Text("Uses a local macOS Auto Proxy (PAC) script so only matching domains and their subdomains go through the proxy; all other traffic goes direct. Enter comma-separated domains and press Return to apply.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 Section("LAN DNS (Split-Horizon Names)") {
                     Toggle("Resolve hostnames via LAN DNS before proxying", isOn: $proxyViewModel.lanDNSEnabled)
                     TextField("DNS server", text: $proxyViewModel.lanDNSServer, prompt: Text("Auto (\(proxyViewModel.detectedLANDNSServer))"))

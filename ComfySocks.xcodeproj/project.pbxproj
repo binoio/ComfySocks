@@ -28,6 +28,7 @@
 		B17 /* SOCKS5BridgeServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F18; };
 		B19 /* LANDNSResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F19; };
 		B20 /* ProxyQRCodeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20; };
+		B21 /* PACServer.swift in Sources */ = {isa = PBXBuildFile; fileRef = F21; };
 
 		BT01 /* NetworkProxyManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT01; };
 		BT02 /* ProxyConfigTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT02; };
@@ -37,6 +38,7 @@
 		BT05 /* LogStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT05; };
 		BT06 /* SOCKS5BridgeServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT06; };
 		BT07 /* LANDNSResolverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT07; };
+		BT08 /* PACServerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FT08; };
 
 		BU01 /* ComfySocksUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FU01; };
 /* End PBXBuildFile section */
@@ -81,6 +83,7 @@
 		F18 /* SOCKS5BridgeServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOCKS5BridgeServer.swift; sourceTree = "<group>"; };
 		F19 /* LANDNSResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANDNSResolver.swift; sourceTree = "<group>"; };
 		F20 /* ProxyQRCodeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProxyQRCodeView.swift; sourceTree = "<group>"; };
+		F21 /* PACServer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACServer.swift; sourceTree = "<group>"; };
 
 		P02 /* ComfySocks.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = ComfySocks.app; sourceTree = BUILT_PRODUCTS_DIR; };
 
@@ -92,6 +95,7 @@
 		FT05 /* LogStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogStoreTests.swift; sourceTree = "<group>"; };
 		FT06 /* SOCKS5BridgeServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SOCKS5BridgeServerTests.swift; sourceTree = "<group>"; };
 		FT07 /* LANDNSResolverTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LANDNSResolverTests.swift; sourceTree = "<group>"; };
+		FT08 /* PACServerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PACServerTests.swift; sourceTree = "<group>"; };
 		PT01 /* ComfySocksTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ComfySocksTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 
 		FU01 /* ComfySocksUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComfySocksUITests.swift; sourceTree = "<group>"; };
@@ -168,6 +172,7 @@
 				F16 /* LogStore.swift */,
 				F18 /* SOCKS5BridgeServer.swift */,
 				F19 /* LANDNSResolver.swift */,
+				F21 /* PACServer.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -206,6 +211,7 @@
 				FT05 /* LogStoreTests.swift */,
 				FT06 /* SOCKS5BridgeServerTests.swift */,
 				FT07 /* LANDNSResolverTests.swift */,
+				FT08 /* PACServerTests.swift */,
 			);
 			path = ComfySocksTests;
 			sourceTree = "<group>";
@@ -366,6 +372,7 @@
 				B17 /* SOCKS5BridgeServer.swift in Sources */,
 				B19 /* LANDNSResolver.swift in Sources */,
 				B20 /* ProxyQRCodeView.swift in Sources */,
+				B21 /* PACServer.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -381,6 +388,7 @@
 				BT05 /* LogStoreTests.swift in Sources */,
 				BT06 /* SOCKS5BridgeServerTests.swift in Sources */,
 				BT07 /* LANDNSResolverTests.swift in Sources */,
+				BT08 /* PACServerTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
